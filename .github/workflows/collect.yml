@@ -48,6 +48,7 @@ jobs:
           PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
         run: |
           python collector/collect.py --data-dir data-branch --state state/state.json --polls 2 --interval 150
+          python collector/disruptions.py --data-dir data-branch
           python collector/build_summary.py --data-dir data-branch
 
       - name: Save state
