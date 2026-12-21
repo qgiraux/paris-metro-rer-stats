@@ -59,6 +59,7 @@
   <footer id="foot"></footer>
 </main>
 <script>
+const DEFAULT_SRC = "https://raw.githubusercontent.com/qgiraux/ratp-stats/data/summary.json";
 const BUCKETS = ["lt5", "5to10", "10to15", "ge15", "cancelled"];
 const COLORS = ["--b0", "--b1", "--b2", "--b3", "--b4"];
 const LABELS = {
@@ -72,7 +73,7 @@ function summaryUrl() {
   const m = location.hostname.match(/^([^.]+)\.github\.io$/);
   const repo = location.pathname.split("/").filter(Boolean)[0];
   if (m && repo) return `https://raw.githubusercontent.com/${m[1]}/${repo}/data/summary.json`;
-  return "../data-branch/summary.json"; // local testing
+  return DEFAULT_SRC; // Android app, or any other host
 }
 
 let DATA = null;
