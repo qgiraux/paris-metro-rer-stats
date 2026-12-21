@@ -46,6 +46,20 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+        // back in the foreground: ask the page to fetch fresh data
+        web.evaluateJavascript("window.refreshData && window.refreshData()", null);
+    }
+
+    @Override
+    protected void onPause() {
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);

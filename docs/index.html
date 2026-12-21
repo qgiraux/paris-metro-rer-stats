@@ -285,11 +285,11 @@ function render() {
 }
 
 // ---- events
-document.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => setPreset(+b.dataset.days)));
+document.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => { PRESET = +b.dataset.days; setPreset(PRESET); }));
 function onDates() {
   let f = fromIn.value || null, t = toIn.value || null;
   if (f && t && f > t) [f, t] = [t, f];
-  RANGE = { from: f, to: t };
+  RANGE = { from: f, to: t }; PRESET = null;
   document.querySelectorAll("[data-days]").forEach(x => x.setAttribute("aria-pressed", "false"));
   render();
 }
@@ -305,16 +305,30 @@ document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e =
 
 legend($("legend-rer"), "rer");
 legend($("legend-metro"), "metro");
-fetch(summaryUrl(), { cache: "no-store" })
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => {
-    DATA = d; DATES = Object.keys(d.days).sort();
-    if (!DATES.length) throw new Error("empty");
-    fromIn.min = toIn.min = DATES[0]; fromIn.max = toIn.max = DATES[DATES.length - 1];
-    setPreset(7);
-    showStatus(); setInterval(showStatus, 60000);
-  })
-  .catch(() => { $("range").textContent = "Pas encore de données : la collecte n'a rien publié."; });
+// ---- loading & auto-refresh (every 5 min, and when the app comes back to the foreground)
+let PRESET = 7, loading = false, lastLoad = 0;
+function refreshData() {
+  if (loading) return;
+  loading = true;
+  const u = new URL(summaryUrl(), location.href);
+  u.searchParams.set("t", Math.floor(Date.now() / 60000)); // bypass GitHub's CDN cache (1-min buckets)
+  return fetch(u, { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => {
+      const first = !DATA;
+      DATA = d; DATES = Object.keys(d.days).sort();
+      if (!DATES.length) throw new Error("empty");
+      fromIn.min = toIn.min = DATES[0]; fromIn.max = toIn.max = DATES[DATES.length - 1];
+      if (first || PRESET !== null) setPreset(PRESET ?? 7); else render(); // keep a custom date range as is
+      showStatus(); lastLoad = Date.now();
+    })
+    .catch(() => { if (!DATA) $("range").textContent = "Pas encore de données : la collecte n'a rien publié."; })
+    .finally(() => { loading = false; });
+}
+window.refreshData = refreshData; // called by the Android app when it comes back to the foreground
+refreshData();
+setInterval(() => { showStatus(); if (Date.now() - lastLoad > 5 * 60000) refreshData(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastLoad > 30000) refreshData(); });
 
 if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
