@@ -104,14 +104,14 @@
     <h3>La source</h3>
     <p>Toutes les 2 à 3 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
     <h3>RER</h3>
-    <p>Quand un train quitte un arrêt, on garde la dernière estimation reçue et on la compare à l'horaire prévu. Le passage est classé : moins de 5 min (à l'heure), 5–10, 10–15, plus de 15 min de retard, ou supprimé si l'arrêt est annoncé comme annulé.</p>
+    <p>Pour chaque arrêt desservi, on prend l'heure de départ réelle mesurée quand le flux la fournit, sinon la dernière estimation reçue avant le départ, et on la compare à l'horaire prévu. Le passage est classé : moins de 5 min (à l'heure), 5–10, 10–15, plus de 15 min de retard, ou supprimé si l'arrêt est annoncé comme annulé.</p>
     <h3>Métro</h3>
     <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence. On mesure donc l'écart entre deux rames successives à une même station et dans le même sens, classé de la même façon (moins de 5 min, 5–10, 10–15, plus de 15). Les écarts de plus de 45 min (début de service, fermeture) sont ignorés.</p>
     <h3>Pourquoi c'est différent des chiffres officiels</h3>
     <ul>
       <li><strong>Pondération :</strong> pour le RER, la RATP pondère par le nombre de voyageurs. Ici, chaque arrêt de chaque train compte pareil.</li>
       <li><strong>Métro :</strong> le chiffre officiel compare les intervalles réels à un objectif contractuel, et peut dépasser 100 %. Ici, on affiche simplement la répartition des attentes.</li>
-      <li><strong>Estimation :</strong> l'heure retenue est la dernière estimation avant le départ, pas une mesure au quai. L'écart réel peut être d'une minute ou deux.</li>
+      <li><strong>Mesure ou estimation :</strong> quand l'heure réelle n'est pas fournie, on retient la dernière estimation avant le départ ; l'écart peut alors être d'une minute ou deux. Pour le métro, ce sont toujours des estimations.</li>
       <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme « environ » toutes les 5 minutes et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
     </ul>
     <h3>Code source</h3>

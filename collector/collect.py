@@ -140,13 +140,16 @@ def iter_calls(siri):
                 direction = val(j.get("DirectionRef")) or val(j.get("DestinationRef")) or val(j.get("DirectionName")) or "?"
                 journey_cancelled = bool(j.get("Cancellation"))
                 calls = (j.get("EstimatedCalls") or {}).get("EstimatedCall", [])
+                recorded = (j.get("RecordedCalls") or {}).get("RecordedCall", [])
                 diagnose(lid, j, calls, journey_cancelled)
-                for c in calls:
+                # RecordedCalls = stops already served, often with the measured (Actual*) time.
+                for c, is_recorded in [(r, True) for r in recorded] + [(c, False) for c in calls]:
                     stop = val(c.get("StopPointRef"))
                     if not stop or not journey:
                         continue
                     aimed = parse_time(c.get("AimedDepartureTime") or c.get("AimedArrivalTime"))
-                    expected = parse_time(c.get("ExpectedDepartureTime") or c.get("ExpectedArrivalTime"))
+                    actual = parse_time(c.get("ActualDepartureTime") or c.get("ActualArrivalTime")) if is_recorded else None
+                    expected = actual or parse_time(c.get("ExpectedDepartureTime") or c.get("ExpectedArrivalTime"))
                     status = (c.get("DepartureStatus") or c.get("ArrivalStatus") or "").lower()
                     cancelled = journey_cancelled or status == "cancelled" or bool(c.get("Cancellation"))
                     when = expected or aimed
@@ -157,6 +160,7 @@ def iter_calls(siri):
                         "aimed": aimed.isoformat() if aimed else None,
                         "expected": when.isoformat(),
                         "cancelled": cancelled,
+                        "actual": actual is not None,
                     }
 
 
@@ -212,9 +216,12 @@ def finalize(p, state, stats):
 
 def process(siri, now, state, stats):
     pending = state["pending"]
-    seen = set()
+    counted = state.setdefault("done", {})  # RER passages already counted (key -> time), to never count twice
+    seen, measured = set(), 0
     for c in iter_calls(siri):
         key = f'{c["line"]}|{c["journey"]}|{c["stop"]}'
+        if key in counted:
+            continue
         seen.add(key)
         old = pending.get(key)
         # keep the planned time from the first sighting (it shouldn't change, but be safe)
@@ -222,6 +229,13 @@ def process(siri, now, state, stats):
             c["aimed"] = old["aimed"]
         c["cancelled"] = c["cancelled"] or bool(old and old["cancelled"])
         c["seen"] = now.isoformat()
+        if c.pop("actual"):
+            # measured departure: count it right away
+            pending.pop(key, None)
+            finalize(c, state, stats)
+            counted[key] = c["expected"]
+            measured += 1
+            continue
         pending[key] = c
 
     done, dropped = [], []
@@ -237,8 +251,15 @@ def process(siri, now, state, stats):
         pending.pop(key)
     # finalize in time order so metro gaps are computed between consecutive trains
     for key in sorted(done, key=lambda k: pending[k]["expected"]):
-        finalize(pending.pop(key), state, stats)
-    return len(seen), len(done)
+        p = pending.pop(key)
+        finalize(p, state, stats)
+        if LINES[p["line"]]["kind"] == "rer":
+            counted[key] = p["expected"]
+    # forget counted keys after 6 h (trains are long gone)
+    cutoff = now - timedelta(hours=6)
+    for k in [k for k, v in counted.items() if parse_time(v) < cutoff]:
+        del counted[k]
+    return len(seen), len(done) + measured, measured
 
 
 def load_state(path):
@@ -247,7 +268,7 @@ def load_state(path):
             return json.loads(path.read_text())
         except json.JSONDecodeError:
             pass
-    return {"pending": {}, "last_pass": {}}
+    return {"pending": {}, "last_pass": {}, "done": {}}
 
 
 def main():
@@ -274,9 +295,9 @@ def main():
         DIAG["by_line"].clear(); DIAG["samples"].clear()
         try:
             siri = json.loads(Path(args.sample).read_text()) if args.sample else fetch(api_key)
-            n, d = process(siri, now, state, stats)
+            n, d, m = process(siri, now, state, stats)
             stats.poll(True, now)
-            print(f"{now:%H:%M:%S} poll ok: {n} calls tracked, {d} passages finalized, {len(state['pending'])} pending")
+            print(f"{now:%H:%M:%S} poll ok: {n} calls tracked, {d} passages counted ({m} with measured time), {len(state['pending'])} pending")
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             stats.poll(False, now)
             print(f"{now:%H:%M:%S} poll failed: {e}", file=sys.stderr)
