@@ -1,70 +1,153 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RATP punctuality, measured</title>
+<title>Ponctualité RATP, mesurée</title>
+<meta name="description" content="Statistiques indépendantes de ponctualité du métro et du RER parisiens, calculées à partir des données temps réel d'Île-de-France Mobilités.">
+<meta name="theme-color" content="#1C2B39">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
-    --bg: #f7f7f5; --card: #fff; --text: #1c1c1c; --muted: #6b6b6b; --line: #e4e4e0;
-    --b0: #2e9e6b; --b1: #e8b931; --b2: #e8812f; --b3: #d23c3c; --b4: #555;
+    --bg: #f7f7f5; --card: #fff; --text: #1c1c1c; --muted: #6b6b6b; --line: #e4e4e0; --accent: #1C2B39;
+    --b0: #2e9e6b; --b1: #e8b931; --b2: #e8812f; --b3: #d23c3c; --b4: #555; --star: #e8b931;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #141414; --card: #1e1e1e; --text: #eee; --muted: #9a9a9a; --line: #333; --b4: #999; }
+    :root { --bg: #141414; --card: #1e1e1e; --text: #eee; --muted: #9a9a9a; --line: #333; --b4: #999; --accent: #eee; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); }
-  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  h2 { font-size: 1.05rem; margin: 28px 0 4px; }
+  main { max-width: 820px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  h1 { font-size: 1.45rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 26px 0 4px; }
   .sub, .note { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
-  .periods { display: flex; gap: 6px; margin: 18px 0 6px; flex-wrap: wrap; }
-  .periods button { border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 14px; border-radius: 999px; font: inherit; cursor: pointer; }
-  .periods button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .pill { border: 1px solid var(--line); background: var(--card); padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
+  .pill[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .periods { display: flex; gap: 6px; margin: 16px 0 8px; flex-wrap: wrap; }
+  .dates { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .9rem; color: var(--muted); }
+  .dates input { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); margin: 6px 0 10px; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-  .row { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+  .row { display: grid; grid-template-columns: 64px 1fr 32px; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px 10px 12px; margin-bottom: 6px; }
   .badge { font-weight: 700; font-size: .85rem; padding: 3px 0; border-radius: 6px; text-align: center; color: #fff; }
   .bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--line); }
   .bar span { display: block; height: 100%; }
   .nums { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .8rem; color: var(--muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
   .nums b { color: var(--text); font-weight: 600; }
+  .kind { font-size: .75rem; color: var(--muted); margin-bottom: 3px; }
   .empty { color: var(--muted); font-size: .85rem; }
-  footer { margin-top: 32px; color: var(--muted); font-size: .8rem; }
+  .fav { border: 0; background: none; font-size: 1.3rem; line-height: 1; padding: 4px; color: var(--muted); }
+  .fav[aria-pressed="true"] { color: var(--star); }
+  footer { margin-top: 32px; color: var(--muted); font-size: .8rem; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  footer .pill { font-size: .85rem; }
+  dialog { border: 0; border-radius: 14px; padding: 0; max-width: 640px; width: calc(100% - 24px); background: var(--card); color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog .in { padding: 20px 20px 8px; max-height: 80vh; overflow: auto; }
+  dialog h2 { margin-top: 0; }
+  dialog h3 { font-size: .95rem; margin: 18px 0 4px; }
+  dialog p, dialog li { font-size: .9rem; }
+  dialog .close { display: flex; justify-content: flex-end; padding: 8px 16px 16px; }
+  a { color: inherit; }
 </style>
 </head>
 <body>
 <main>
-  <h1>RATP punctuality, measured</h1>
-  <p class="sub">Computed from IDFM's live train data, not from the official monthly reports.</p>
+  <header>
+    <div>
+      <h1>Ponctualité RATP, mesurée</h1>
+      <p class="sub">Calculée à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
+    </div>
+    <button class="pill" data-open="method">Méthode</button>
+  </header>
 
-  <div class="periods" role="group" aria-label="Period">
-    <button data-days="7" aria-pressed="true">Last 7 days</button>
-    <button data-days="30">Last 30 days</button>
-    <button data-days="365">Last 12 months</button>
-    <button data-days="0">All</button>
+  <div class="periods" role="group" aria-label="Période">
+    <button class="pill" data-days="7" aria-pressed="true">7 jours</button>
+    <button class="pill" data-days="30">30 jours</button>
+    <button class="pill" data-days="365">12 mois</button>
+    <button class="pill" data-days="0">Tout</button>
+  </div>
+  <div class="dates">
+    <label>Du <input type="date" id="from"></label>
+    <label>au <input type="date" id="to"></label>
   </div>
   <p class="note" id="range"></p>
 
-  <h2>RER — delay vs. timetable</h2>
-  <p class="note">Every stop a train makes counts once. "On time" means less than 5 minutes late.</p>
+  <section id="fav-section" hidden>
+    <h2>Favoris</h2>
+    <div id="fav"></div>
+  </section>
+
+  <h2>RER — retard par rapport à l'horaire</h2>
+  <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard.</p>
   <div class="legend" id="legend-rer"></div>
   <div id="rer"></div>
 
-  <h2>Metro — gap between trains</h2>
-  <p class="note">The metro runs on frequency rather than a timetable, so this shows how long the gap was between consecutive trains at each station.</p>
+  <h2>Métro — écart entre deux trains</h2>
+  <p class="note">Le métro fonctionne à la fréquence, pas à l'horaire : on mesure l'attente entre deux rames successives à chaque station.</p>
   <div class="legend" id="legend-metro"></div>
   <div id="metro"></div>
 
-  <footer id="foot"></footer>
+  <footer>
+    <span id="foot"></span>
+    <span>Projet indépendant, non affilié à la RATP ni à Île-de-France Mobilités.</span>
+    <button class="pill" data-open="legal">Mentions légales</button>
+  </footer>
 </main>
+
+<dialog id="method">
+  <div class="in">
+    <h2>Comment c'est calculé</h2>
+    <h3>La source</h3>
+    <p>Toutes les 2 à 3 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
+    <h3>RER</h3>
+    <p>Quand un train quitte un arrêt, on garde la dernière estimation reçue et on la compare à l'horaire prévu. Le passage est classé : moins de 5 min (à l'heure), 5–10, 10–15, plus de 15 min de retard, ou supprimé si l'arrêt est annoncé comme annulé.</p>
+    <h3>Métro</h3>
+    <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence. On mesure donc l'écart entre deux rames successives à une même station et dans le même sens, classé de la même façon (moins de 5 min, 5–10, 10–15, plus de 15). Les écarts de plus de 45 min (début de service, fermeture) sont ignorés.</p>
+    <h3>Pourquoi c'est différent des chiffres officiels</h3>
+    <ul>
+      <li><strong>Pondération :</strong> pour le RER, la RATP pondère par le nombre de voyageurs. Ici, chaque arrêt de chaque train compte pareil.</li>
+      <li><strong>Métro :</strong> le chiffre officiel compare les intervalles réels à un objectif contractuel, et peut dépasser 100 %. Ici, on affiche simplement la répartition des attentes.</li>
+      <li><strong>Estimation :</strong> l'heure retenue est la dernière estimation avant le départ, pas une mesure au quai. L'écart réel peut être d'une minute ou deux.</li>
+      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme « environ » toutes les 5 minutes et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
+    </ul>
+    <h3>Code source</h3>
+    <p>Tout est public : <a href="https://github.com/qgiraux/ratp-stats" target="_blank" rel="noopener">github.com/qgiraux/ratp-stats</a>.</p>
+  </div>
+  <form method="dialog" class="close"><button class="pill">Fermer</button></form>
+</dialog>
+
+<dialog id="legal">
+  <div class="in">
+    <h2>Mentions légales</h2>
+    <h3>Éditeur</h3>
+    <p>Projet personnel et non commercial de Quentin Giraux. Contact : via <a href="https://github.com/qgiraux/ratp-stats/issues" target="_blank" rel="noopener">les issues GitHub du projet</a>.</p>
+    <h3>Hébergement</h3>
+    <p>GitHub Pages — GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
+    <h3>Indépendance</h3>
+    <p>Ce site n'est ni édité, ni validé, ni soutenu par la RATP, la SNCF ou Île-de-France Mobilités. Les chiffres sont des estimations calculées selon la méthode décrite et peuvent différer des chiffres officiels. Les noms de lignes sont utilisés à titre descriptif.</p>
+    <h3>Données</h3>
+    <p>Données sources : Île-de-France Mobilités (plateforme PRIM), sous licence <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License (ODbL)</a>. Les statistiques calculées ici sont publiées sous la même licence, sur la branche <code>data</code> du dépôt.</p>
+    <h3>Vie privée</h3>
+    <p>Aucun cookie, aucune mesure d'audience, aucun compte. Vos lignes favorites sont enregistrées uniquement sur votre appareil.</p>
+  </div>
+  <form method="dialog" class="close"><button class="pill">Fermer</button></form>
+</dialog>
+
 <script>
 const DEFAULT_SRC = "https://raw.githubusercontent.com/qgiraux/ratp-stats/data/summary.json";
 const BUCKETS = ["lt5", "5to10", "10to15", "ge15", "cancelled"];
 const COLORS = ["--b0", "--b1", "--b2", "--b3", "--b4"];
 const LABELS = {
-  rer:   ["On time (<5 min)", "5–10 min late", "10–15 min late", "15+ min late", "Cancelled"],
-  metro: ["Gap <5 min", "Gap 5–10 min", "Gap 10–15 min", "Gap 15+ min", "Cancelled"],
+  rer:   ["À l'heure (<5 min)", "5–10 min de retard", "10–15 min de retard", "15+ min de retard", "Supprimé"],
+  metro: ["Écart <5 min", "Écart 5–10 min", "Écart 10–15 min", "Écart 15+ min", "Supprimé"],
+};
+const SHORT = {
+  rer:   ["À l'heure", "5–10", "10–15", "15+", "Supprimé"],
+  metro: ["<5 min", "5–10", "10–15", "15+", "Supprimé"],
 };
 
 function summaryUrl() {
@@ -76,22 +159,53 @@ function summaryUrl() {
   return DEFAULT_SRC; // Android app, or any other host
 }
 
-let DATA = null;
+// ---- favourites (stored on this device only)
+function loadFavs() { try { return new Set(JSON.parse(localStorage.getItem("favs") || "[]")); } catch { return new Set(); } }
+function saveFavs() { try { localStorage.setItem("favs", JSON.stringify([...FAVS])); } catch {} }
+const FAVS = loadFavs();
+
+let DATA = null, DATES = [], RANGE = { from: null, to: null };
+const $ = id => document.getElementById(id);
+const fromIn = $("from"), toIn = $("to");
 
 function legend(el, kind) {
   el.innerHTML = LABELS[kind].map((l, i) => `<span><i style="background:var(${COLORS[i]})"></i>${l}</span>`).join("");
 }
 
-function render(days) {
-  const dates = Object.keys(DATA.days).sort();
-  const last = dates[dates.length - 1];
-  let keep = dates;
-  if (days && last) {
-    const from = new Date(last); from.setDate(from.getDate() - days + 1);
-    const fromIso = from.toISOString().slice(0, 10);
-    keep = dates.filter(d => d >= fromIso);
-  }
-  const totals = {}; let polls = { ok: 0, failed: 0 };
+function isoMinus(iso, days) {
+  const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - days + 1);
+  return d.toISOString().slice(0, 10);
+}
+function frDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
+
+function setPreset(days) {
+  const last = DATES[DATES.length - 1], first = DATES[0];
+  RANGE.to = last;
+  RANGE.from = days ? (isoMinus(last, days) < first ? first : isoMinus(last, days)) : first;
+  fromIn.value = RANGE.from; toIn.value = RANGE.to;
+  document.querySelectorAll("[data-days]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.days === days));
+  render();
+}
+
+function rowHtml(id, totals) {
+  const L = DATA.lines[id], kind = L.kind, t = totals[id];
+  const n = t ? BUCKETS.reduce((s, b) => s + t[b], 0) : 0;
+  const fav = FAVS.has(id);
+  const star = `<button class="fav" data-fav="${id}" aria-pressed="${fav}" aria-label="${fav ? "Retirer" : "Ajouter"} ${L.name} ${fav ? "des" : "aux"} favoris">${fav ? "★" : "☆"}</button>`;
+  const badge = `<div class="badge" style="background:${L.color}">${L.name}</div>`;
+  if (!n) return `<div class="row">${badge}<div class="empty">Pas de données</div>${star}</div>`;
+  const pct = BUCKETS.map(b => 100 * t[b] / n);
+  const bar = pct.map((p, i) => `<span style="width:${p}%;background:var(${COLORS[i]})" title="${LABELS[kind][i]} : ${p.toFixed(1)} %"></span>`).join("");
+  const nums = pct.map((p, i) => (i === 4 && kind === "metro" && !t.cancelled) ? "" :
+    `<span>${SHORT[kind][i]} <b>${p.toFixed(1).replace(".", ",")} %</b></span>`).join("");
+  const unit = kind === "rer" ? "arrêts" : "écarts";
+  return `<div class="row">${badge}<div><div class="bar">${bar}</div><div class="nums">${nums}<span>· ${n.toLocaleString("fr-FR")} ${unit}</span></div></div>${star}</div>`;
+}
+
+function render() {
+  if (!DATA) return;
+  const keep = DATES.filter(d => (!RANGE.from || d >= RANGE.from) && (!RANGE.to || d <= RANGE.to));
+  const totals = {}; const polls = { ok: 0, failed: 0 };
   for (const d of keep) {
     const day = DATA.days[d];
     polls.ok += day.polls.ok || 0; polls.failed += day.polls.failed || 0;
@@ -100,42 +214,58 @@ function render(days) {
       for (const b of BUCKETS) t[b] += c[b] || 0;
     }
   }
-  document.getElementById("range").textContent = keep.length
-    ? `${keep[0]} → ${keep[keep.length - 1]} · ${keep.length} day${keep.length > 1 ? "s" : ""} of data`
-    : "No data yet.";
+  $("range").textContent = keep.length
+    ? `Du ${frDate(keep[0])} au ${frDate(keep[keep.length - 1])} · ${keep.length} jour${keep.length > 1 ? "s" : ""} de données`
+    : "Aucune donnée sur cette période.";
 
+  const ids = Object.keys(DATA.lines);
+  const favIds = ids.filter(id => FAVS.has(id));
+  $("fav-section").hidden = !favIds.length;
+  $("fav").innerHTML = favIds.map(id => rowHtml(id, totals)).join("");
   for (const kind of ["rer", "metro"]) {
-    const el = document.getElementById(kind);
-    const ids = Object.keys(DATA.lines).filter(id => DATA.lines[id].kind === kind);
-    el.innerHTML = ids.map(id => {
-      const L = DATA.lines[id], t = totals[id];
-      const n = t ? BUCKETS.reduce((s, b) => s + t[b], 0) : 0;
-      const badge = `<div class="badge" style="background:${L.color}">${L.name}</div>`;
-      if (!n) return `<div class="row">${badge}<div class="empty">No data</div></div>`;
-      const pct = BUCKETS.map(b => 100 * t[b] / n);
-      const bar = pct.map((p, i) => `<span style="width:${p}%;background:var(${COLORS[i]})" title="${LABELS[kind][i]}: ${p.toFixed(1)}%"></span>`).join("");
-      const nums = pct.map((p, i) => (i === 4 && kind === "metro" && !t.cancelled) ? "" :
-        `<span>${LABELS[kind][i].replace(/ \(.*\)/, "")} <b>${p.toFixed(1)}%</b></span>`).join("");
-      return `<div class="row">${badge}<div><div class="bar">${bar}</div><div class="nums">${nums}<span>· ${n.toLocaleString()} ${kind === "rer" ? "stops" : "gaps"}</span></div></div></div>`;
-    }).join("");
+    $(kind).innerHTML = ids.filter(id => DATA.lines[id].kind === kind && !FAVS.has(id)).map(id => rowHtml(id, totals)).join("")
+      || `<p class="empty">Toutes les lignes sont dans vos favoris.</p>`;
   }
   const tot = polls.ok + polls.failed;
-  document.getElementById("foot").textContent = tot
-    ? `Data quality: ${polls.ok.toLocaleString()} of ${tot.toLocaleString()} API polls succeeded in this period. Source: Île-de-France Mobilités PRIM (estimated-timetable).`
-    : "";
+  $("foot").textContent = tot
+    ? `Qualité de collecte : ${polls.ok.toLocaleString("fr-FR")} appels réussis sur ${tot.toLocaleString("fr-FR")} pour cette période. Source : Île-de-France Mobilités (PRIM), licence ODbL.`
+    : "Source : Île-de-France Mobilités (PRIM), licence ODbL.";
 }
 
-document.querySelectorAll(".periods button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll(".periods button").forEach(x => x.setAttribute("aria-pressed", x === b));
-  render(+b.dataset.days);
-}));
+// ---- events
+document.querySelectorAll("[data-days]").forEach(b => b.addEventListener("click", () => setPreset(+b.dataset.days)));
+function onDates() {
+  let f = fromIn.value || null, t = toIn.value || null;
+  if (f && t && f > t) [f, t] = [t, f];
+  RANGE = { from: f, to: t };
+  document.querySelectorAll("[data-days]").forEach(x => x.setAttribute("aria-pressed", "false"));
+  render();
+}
+fromIn.addEventListener("change", onDates);
+toIn.addEventListener("change", onDates);
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-fav]");
+  if (f) { const id = f.dataset.fav; FAVS.has(id) ? FAVS.delete(id) : FAVS.add(id); saveFavs(); render(); return; }
+  const o = e.target.closest("[data-open]");
+  if (o) $(o.dataset.open).showModal();
+});
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
 
-legend(document.getElementById("legend-rer"), "rer");
-legend(document.getElementById("legend-metro"), "metro");
+legend($("legend-rer"), "rer");
+legend($("legend-metro"), "metro");
 fetch(summaryUrl(), { cache: "no-store" })
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => { DATA = d; render(7); })
-  .catch(() => { document.getElementById("range").textContent = "No data yet — the collector hasn't published anything."; });
+  .then(d => {
+    DATA = d; DATES = Object.keys(d.days).sort();
+    if (!DATES.length) throw new Error("empty");
+    fromIn.min = toIn.min = DATES[0]; fromIn.max = toIn.max = DATES[DATES.length - 1];
+    setPreset(7);
+  })
+  .catch(() => { $("range").textContent = "Pas encore de données : la collecte n'a rien publié."; });
+
+if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>

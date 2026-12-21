@@ -96,6 +96,36 @@ def fetch(api_key):
     return json.loads(body)
 
 
+DIAG = {"by_line": {}, "samples": {}}
+
+
+def diagnose(lid, j, calls, journey_cancelled):
+    """Count where 'cancelled' flags come from, and keep one example journey per RER line (printed in the log)."""
+    d = DIAG["by_line"].setdefault(lid, {"journeys": 0, "journey_cancel": 0, "calls": 0, "status": {}, "call_cancel_field": 0})
+    d["journeys"] += 1
+    d["journey_cancel"] += journey_cancelled
+    flagged = False
+    for c in calls:
+        d["calls"] += 1
+        s = str(c.get("DepartureStatus") or c.get("ArrivalStatus") or "-").lower()
+        d["status"][s] = d["status"].get(s, 0) + 1
+        if c.get("Cancellation"):
+            d["call_cancel_field"] += 1
+        flagged = flagged or s == "cancelled" or bool(c.get("Cancellation"))
+    if (flagged or journey_cancelled) and LINES[lid]["kind"] == "rer" and lid not in DIAG["samples"]:
+        DIAG["samples"][lid] = {k: v for k, v in j.items() if k != "EstimatedCalls"} | {"EstimatedCall (first 6)": calls[:6]}
+
+
+def print_diag():
+    print("--- diagnostics (last poll) ---")
+    for lid, d in DIAG["by_line"].items():
+        if LINES[lid]["kind"] == "rer":
+            print(f'{LINES[lid]["name"]}: {d["journeys"]} journeys, {d["journey_cancel"]} journey-level Cancellation, '
+                  f'{d["calls"]} calls, call Cancellation field: {d["call_cancel_field"]}, statuses: {d["status"]}')
+    for lid, s in DIAG["samples"].items():
+        print(f'sample {LINES[lid]["name"]}: {json.dumps(s, ensure_ascii=False)[:3000]}')
+
+
 def iter_calls(siri):
     """Yield one dict per (journey, stop) for the lines we track."""
     deliveries = siri.get("Siri", {}).get("ServiceDelivery", {}).get("EstimatedTimetableDelivery", [])
@@ -110,6 +140,7 @@ def iter_calls(siri):
                 direction = val(j.get("DirectionRef")) or val(j.get("DestinationRef")) or val(j.get("DirectionName")) or "?"
                 journey_cancelled = bool(j.get("Cancellation"))
                 calls = (j.get("EstimatedCalls") or {}).get("EstimatedCall", [])
+                diagnose(lid, j, calls, journey_cancelled)
                 for c in calls:
                     stop = val(c.get("StopPointRef"))
                     if not stop or not journey:
@@ -193,13 +224,17 @@ def process(siri, now, state, stats):
         c["seen"] = now.isoformat()
         pending[key] = c
 
-    done = []
+    done, dropped = [], []
     for key, p in pending.items():
         t = parse_time(p["expected"])
         gone = key not in seen and t <= now
         stale = now - parse_time(p["seen"]) > STALE_AFTER
-        if gone or stale:
+        if gone or (stale and t <= now):
             done.append(key)
+        elif stale:
+            dropped.append(key)  # vanished from the feed before its time: don't count it
+    for key in dropped:
+        pending.pop(key)
     # finalize in time order so metro gaps are computed between consecutive trains
     for key in sorted(done, key=lambda k: pending[k]["expected"]):
         finalize(pending.pop(key), state, stats)
@@ -236,6 +271,7 @@ def main():
         if i:
             time.sleep(args.interval)
         now = datetime.now(timezone.utc)
+        DIAG["by_line"].clear(); DIAG["samples"].clear()
         try:
             siri = json.loads(Path(args.sample).read_text()) if args.sample else fetch(api_key)
             n, d = process(siri, now, state, stats)
@@ -244,6 +280,8 @@ def main():
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             stats.poll(False, now)
             print(f"{now:%H:%M:%S} poll failed: {e}", file=sys.stderr)
+
+    print_diag()
 
     # forget metro "last passage" entries older than a day
     cutoff = datetime.now(timezone.utc) - timedelta(days=1)
