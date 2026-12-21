@@ -1,0 +1,258 @@
+"""Poll IDFM PRIM's estimated-timetable (whole network) and turn it into daily stats.
+
+Each poll returns, for every train currently running, its upcoming stops with the
+planned time (Aimed*) and the live estimate (Expected*). We keep the latest estimate
+for every (train, stop) in a state file; once a train has left a stop, that passage is
+"final" and gets counted:
+
+  * RER lines   -> delay = expected - planned, bucketed <5 / 5-10 / 10-15 / 15+ min,
+                   or "cancelled" when the stop is marked cancelled.
+  * Metro lines -> no real timetable, so we count the gap since the previous train
+                   at the same stop and direction, bucketed the same way.
+
+Usage: PRIM_API_KEY=... python collect.py --data-dir ../data-branch --state state/state.json
+"""
+
+import argparse
+import gzip
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+API_URL = "https://prim.iledefrance-mobilites.fr/marketplace/estimated-timetable?LineRef=ALL"
+PARIS = ZoneInfo("Europe/Paris")
+HERE = Path(__file__).parent
+LINES = {k: v for k, v in json.loads((HERE / "lines.json").read_text()).items() if not k.startswith("_")}
+
+BUCKETS = ["lt5", "5to10", "10to15", "ge15", "cancelled"]
+MAX_GAP_MIN = 45        # metro gaps longer than this = start of service / closure, not counted
+STALE_AFTER = timedelta(minutes=40)   # drop a pending passage not seen for this long
+SERVICE_DAY_CUTOFF_H = 4  # passages before 04:00 belong to the previous service day
+
+
+# ---------------------------------------------------------------- helpers
+
+def val(x):
+    """SIRI Lite JSON wraps many strings as {"value": "..."}."""
+    if isinstance(x, dict):
+        return x.get("value")
+    if isinstance(x, list):
+        return val(x[0]) if x else None
+    return x
+
+
+def parse_time(s):
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def line_id(line_ref):
+    # "STIF:Line::C01742:" -> "C01742"
+    if not line_ref:
+        return None
+    parts = [p for p in line_ref.split(":") if p]
+    return parts[-1] if parts else None
+
+
+def service_day(t):
+    local = t.astimezone(PARIS)
+    if local.hour < SERVICE_DAY_CUTOFF_H:
+        local -= timedelta(days=1)
+    return local.date().isoformat(), local.hour
+
+
+def bucket_minutes(minutes):
+    if minutes < 5:
+        return "lt5"
+    if minutes < 10:
+        return "5to10"
+    if minutes < 15:
+        return "10to15"
+    return "ge15"
+
+
+# ---------------------------------------------------------------- fetching
+
+def fetch(api_key):
+    req = urllib.request.Request(API_URL, headers={
+        "apikey": api_key,
+        "Accept": "application/json",
+        "Accept-Encoding": "gzip",
+    })
+    with urllib.request.urlopen(req, timeout=120) as r:
+        body = r.read()
+        if r.headers.get("Content-Encoding") == "gzip":
+            body = gzip.decompress(body)
+    return json.loads(body)
+
+
+def iter_calls(siri):
+    """Yield one dict per (journey, stop) for the lines we track."""
+    deliveries = siri.get("Siri", {}).get("ServiceDelivery", {}).get("EstimatedTimetableDelivery", [])
+    for d in deliveries:
+        for frame in d.get("EstimatedJourneyVersionFrame", []):
+            for j in frame.get("EstimatedVehicleJourney", []):
+                lid = line_id(val(j.get("LineRef")))
+                if lid not in LINES:
+                    continue
+                journey = val(j.get("DatedVehicleJourneyRef")) or val(
+                    (j.get("FramedVehicleJourneyRef") or {}).get("DatedVehicleJourneyRef"))
+                direction = val(j.get("DirectionRef")) or val(j.get("DestinationRef")) or val(j.get("DirectionName")) or "?"
+                journey_cancelled = bool(j.get("Cancellation"))
+                calls = (j.get("EstimatedCalls") or {}).get("EstimatedCall", [])
+                for c in calls:
+                    stop = val(c.get("StopPointRef"))
+                    if not stop or not journey:
+                        continue
+                    aimed = parse_time(c.get("AimedDepartureTime") or c.get("AimedArrivalTime"))
+                    expected = parse_time(c.get("ExpectedDepartureTime") or c.get("ExpectedArrivalTime"))
+                    status = (c.get("DepartureStatus") or c.get("ArrivalStatus") or "").lower()
+                    cancelled = journey_cancelled or status == "cancelled" or bool(c.get("Cancellation"))
+                    when = expected or aimed
+                    if when is None:
+                        continue
+                    yield {
+                        "line": lid, "journey": journey, "stop": stop, "dir": direction,
+                        "aimed": aimed.isoformat() if aimed else None,
+                        "expected": when.isoformat(),
+                        "cancelled": cancelled,
+                    }
+
+
+# ---------------------------------------------------------------- state & stats
+
+class Stats:
+    def __init__(self, data_dir):
+        self.dir = Path(data_dir) / "daily"
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.cache = {}
+
+    def day(self, date):
+        if date not in self.cache:
+            p = self.dir / f"{date}.json"
+            self.cache[date] = json.loads(p.read_text()) if p.exists() else {"lines": {}, "polls": {"ok": 0, "failed": 0}}
+        return self.cache[date]
+
+    def add(self, date, hour, line, bucket):
+        hours = self.day(date)["lines"].setdefault(line, {})
+        h = hours.setdefault(f"{hour:02d}", {b: 0 for b in BUCKETS})
+        h[bucket] += 1
+
+    def poll(self, ok, now):
+        date, _ = service_day(now)
+        self.day(date)["polls"]["ok" if ok else "failed"] += 1
+
+    def save(self):
+        for date, d in self.cache.items():
+            (self.dir / f"{date}.json").write_text(json.dumps(d, separators=(",", ":"), sort_keys=True))
+
+
+def finalize(p, state, stats):
+    t = parse_time(p["expected"])
+    date, hour = service_day(t)
+    kind = LINES[p["line"]]["kind"]
+    if p["cancelled"]:
+        stats.add(date, hour, p["line"], "cancelled")
+        return
+    if kind == "rer":
+        if not p["aimed"]:
+            return  # no plan to compare with
+        delay_min = (t - parse_time(p["aimed"])).total_seconds() / 60
+        stats.add(date, hour, p["line"], bucket_minutes(max(delay_min, 0)))
+    else:
+        key = f'{p["line"]}|{p["stop"]}|{p["dir"]}'
+        prev = state["last_pass"].get(key)
+        state["last_pass"][key] = p["expected"]
+        if prev:
+            gap = (t - parse_time(prev)).total_seconds() / 60
+            if 0 < gap <= MAX_GAP_MIN:
+                stats.add(date, hour, p["line"], bucket_minutes(gap))
+
+
+def process(siri, now, state, stats):
+    pending = state["pending"]
+    seen = set()
+    for c in iter_calls(siri):
+        key = f'{c["line"]}|{c["journey"]}|{c["stop"]}'
+        seen.add(key)
+        old = pending.get(key)
+        # keep the planned time from the first sighting (it shouldn't change, but be safe)
+        if old and old.get("aimed") and not c["aimed"]:
+            c["aimed"] = old["aimed"]
+        c["cancelled"] = c["cancelled"] or bool(old and old["cancelled"])
+        c["seen"] = now.isoformat()
+        pending[key] = c
+
+    done = []
+    for key, p in pending.items():
+        t = parse_time(p["expected"])
+        gone = key not in seen and t <= now
+        stale = now - parse_time(p["seen"]) > STALE_AFTER
+        if gone or stale:
+            done.append(key)
+    # finalize in time order so metro gaps are computed between consecutive trains
+    for key in sorted(done, key=lambda k: pending[k]["expected"]):
+        finalize(pending.pop(key), state, stats)
+    return len(seen), len(done)
+
+
+def load_state(path):
+    if path.exists():
+        try:
+            return json.loads(path.read_text())
+        except json.JSONDecodeError:
+            pass
+    return {"pending": {}, "last_pass": {}}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data-dir", required=True)
+    ap.add_argument("--state", default="state/state.json")
+    ap.add_argument("--polls", type=int, default=2)
+    ap.add_argument("--interval", type=int, default=150, help="seconds between polls")
+    ap.add_argument("--sample", help="read a saved SIRI JSON instead of calling the API (testing)")
+    args = ap.parse_args()
+
+    api_key = os.environ.get("PRIM_API_KEY")
+    if not api_key and not args.sample:
+        sys.exit("PRIM_API_KEY is not set")
+
+    state_path = Path(args.state)
+    state = load_state(state_path)
+    stats = Stats(args.data_dir)
+
+    for i in range(args.polls):
+        if i:
+            time.sleep(args.interval)
+        now = datetime.now(timezone.utc)
+        try:
+            siri = json.loads(Path(args.sample).read_text()) if args.sample else fetch(api_key)
+            n, d = process(siri, now, state, stats)
+            stats.poll(True, now)
+            print(f"{now:%H:%M:%S} poll ok: {n} calls tracked, {d} passages finalized, {len(state['pending'])} pending")
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            stats.poll(False, now)
+            print(f"{now:%H:%M:%S} poll failed: {e}", file=sys.stderr)
+
+    # forget metro "last passage" entries older than a day
+    cutoff = datetime.now(timezone.utc) - timedelta(days=1)
+    state["last_pass"] = {k: v for k, v in state["last_pass"].items() if parse_time(v) > cutoff}
+
+    stats.save()
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    state_path.write_text(json.dumps(state, separators=(",", ":")))
+
+
+if __name__ == "__main__":
+    main()

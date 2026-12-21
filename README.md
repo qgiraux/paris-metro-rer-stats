@@ -1,0 +1,28 @@
+# RATP punctuality, measured
+
+Independent punctuality stats for Paris metro and RER lines, computed from Île-de-France Mobilités' live data (PRIM) instead of the official monthly reports.
+
+- **RER**: delay at each stop vs. the planned time: on time (<5 min), 5–10, 10–15, 15+ min late, cancelled.
+- **Metro**: the metro runs on frequency, not a timetable, so we measure the **gap between consecutive trains** at each station (<5, 5–10, 10–15, 15+ min).
+
+## How it works
+
+1. `.github/workflows/collect.yml` runs about every 5 minutes on GitHub Actions and polls PRIM's `estimated-timetable` (whole network, 2 polls per run ≈ 576 calls/day, under the 1,000/day quota).
+2. `collector/collect.py` keeps every train's latest estimate per stop. When a train leaves a stop, that passage is counted into `daily/YYYY-MM-DD.json` (per line, per hour).
+3. `collector/build_summary.py` writes `summary.json` (per line, per day).
+4. Stats are committed to the **`data`** branch. The in-flight state lives in the Actions cache.
+5. `docs/index.html` (GitHub Pages) shows the last 7 days / 30 days / 12 months.
+
+## Setup
+
+1. Create an account on [PRIM](https://prim.iledefrance-mobilites.fr) and generate an API key.
+2. In the repo: **Settings → Secrets and variables → Actions → New repository secret**, name `PRIM_API_KEY`.
+3. **Actions** tab → *collect* → **Run workflow** to test it once.
+4. **Settings → Pages** → Source: *Deploy from a branch*, branch `main`, folder `/docs`.
+
+## Limits
+
+- Stats start the day the collector starts. There's no history before that.
+- GitHub's scheduler is best-effort, so runs can be late or skipped. The page shows how many polls succeeded.
+- A delay is the last live estimate before the train left the stop, not a measured departure time.
+- Line IDs are in `collector/lines.json`.
