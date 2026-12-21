@@ -27,7 +27,7 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Bundle the page
-        run: cp docs/index.html android/app/src/main/assets/index.html
+        run: mkdir -p android/app/src/main/assets && cp docs/index.html android/app/src/main/assets/index.html
 
       - name: Build APK
         working-directory: android
