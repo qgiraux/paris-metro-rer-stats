@@ -26,8 +26,13 @@ def main():
             totals[line] = t
         days[f.stem] = {"lines": totals, "polls": d.get("polls", {})}
 
+    firsts = [v["polls"]["first"] for v in days.values() if v["polls"].get("first")]
+    lasts = [v["polls"]["last"] for v in days.values() if v["polls"].get("last")]
     (data / "summary.json").write_text(json.dumps(
-        {"lines": LINES, "days": days}, separators=(",", ":"), sort_keys=True))
+        {"lines": LINES, "days": days,
+         "first_poll": min(firsts) if firsts else None,
+         "last_poll": max(lasts) if lasts else None},
+        separators=(",", ":"), sort_keys=True))
     print(f"summary: {len(days)} days")
 
 

@@ -185,7 +185,12 @@ class Stats:
 
     def poll(self, ok, now):
         date, _ = service_day(now)
-        self.day(date)["polls"]["ok" if ok else "failed"] += 1
+        polls = self.day(date)["polls"]
+        polls["ok" if ok else "failed"] += 1
+        if ok:
+            ts = now.isoformat(timespec="seconds")
+            polls["first"] = min(polls.get("first", ts), ts)
+            polls["last"] = max(polls.get("last", ts), ts)
 
     def save(self):
         for date, d in self.cache.items():

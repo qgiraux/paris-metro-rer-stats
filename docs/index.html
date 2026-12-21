@@ -23,6 +23,9 @@
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   h1 { font-size: 1.45rem; margin: 0 0 4px; }
   h2 { font-size: 1.05rem; margin: 26px 0 4px; }
+  .status { font-size: .85rem; margin: -6px 0 0; color: var(--muted); }
+  .status b { color: var(--text); font-weight: 600; }
+  .status .warn { color: var(--b3); }
   .sub, .note { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
   button { font: inherit; color: inherit; cursor: pointer; }
   .pill { border: 1px solid var(--line); background: var(--card); padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
@@ -60,6 +63,7 @@
     <div>
       <h1>Ponctualité RATP, mesurée</h1>
       <p class="sub">Calculée à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
+      <p class="status" id="status"></p>
     </div>
     <button class="pill" data-open="method">Méthode</button>
   </header>
@@ -176,6 +180,22 @@ function isoMinus(iso, days) {
   const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - days + 1);
   return d.toISOString().slice(0, 10);
 }
+function frStamp(iso) {
+  return new Date(iso).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function ago(iso) {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return "à l'instant";
+  if (m < 60) return `il y a ${m} min`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `il y a ${h} h` : `il y a ${Math.floor(h / 24)} jours`;
+}
+function showStatus() {
+  if (!DATA || !DATA.first_poll) return;
+  const late = (Date.now() - new Date(DATA.last_poll)) / 60000 > 45;
+  $("status").innerHTML = `Collecte depuis le <b>${frStamp(DATA.first_poll)}</b> · dernière mise à jour <b>${ago(DATA.last_poll)}</b> (${frStamp(DATA.last_poll).split(" ").pop()})`
+    + (late ? ` · <span class="warn">la collecte semble en pause</span>` : "");
+}
 function frDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
 
 function setPreset(days) {
@@ -260,6 +280,7 @@ fetch(summaryUrl(), { cache: "no-store" })
     if (!DATES.length) throw new Error("empty");
     fromIn.min = toIn.min = DATES[0]; fromIn.max = toIn.max = DATES[DATES.length - 1];
     setPreset(7);
+    showStatus(); setInterval(showStatus, 60000);
   })
   .catch(() => { $("range").textContent = "Pas encore de données : la collecte n'a rien publié."; });
 
