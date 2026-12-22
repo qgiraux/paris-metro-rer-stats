@@ -1,4 +1,4 @@
-# Ponctualité métro & RER (Paris), measured
+# Métro & RER de Paris : les stats
 
 Independent punctuality stats for Paris metro and RER lines, computed from Île-de-France Mobilités' live data (PRIM) instead of the official monthly reports.
 

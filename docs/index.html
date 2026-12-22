@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ponctualité métro & RER, mesurée</title>
+<title>Métro & RER de Paris : les stats</title>
 <meta name="description" content="Statistiques indépendantes de ponctualité du métro et du RER parisiens, calculées à partir des données temps réel d'Île-de-France Mobilités.">
 <meta name="theme-color" content="#1C2B39">
 <link rel="manifest" href="manifest.webmanifest">
@@ -71,7 +71,7 @@
 <main>
   <header>
     <div>
-      <h1>Ponctualité métro & RER, mesurée</h1>
+      <h1>Métro & RER de Paris : les stats</h1>
       <p class="sub">Calculée à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
       <p class="status" id="status"></p>
     </div>
@@ -132,7 +132,7 @@
       <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme « environ » toutes les 5 minutes et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
     </ul>
     <h3>Code source</h3>
-    <p>Tout est public : <a href="https://github.com/qgiraux/ponctualite-metro-rer-paris" target="_blank" rel="noopener">github.com/qgiraux/ponctualite-metro-rer-paris</a>.</p>
+    <p>Tout est public : <a href="https://github.com/qgiraux/paris-metro-rer-stats" target="_blank" rel="noopener">github.com/qgiraux/paris-metro-rer-stats</a>.</p>
   </div>
   <form method="dialog" class="close"><button class="pill">Fermer</button></form>
 </dialog>
@@ -141,7 +141,7 @@
   <div class="in">
     <h2>Mentions légales</h2>
     <h3>Éditeur</h3>
-    <p>Projet personnel et non commercial de Quentin Giraux. Contact : via <a href="https://github.com/qgiraux/ponctualite-metro-rer-paris/issues" target="_blank" rel="noopener">les issues GitHub du projet</a>.</p>
+    <p>Projet personnel et non commercial de Quentin Giraux. Contact : via <a href="https://github.com/qgiraux/paris-metro-rer-stats/issues" target="_blank" rel="noopener">les issues GitHub du projet</a>.</p>
     <h3>Hébergement</h3>
     <p>GitHub Pages — GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
     <h3>Indépendance</h3>
@@ -155,7 +155,7 @@
 </dialog>
 
 <script>
-const DEFAULT_SRC = "https://raw.githubusercontent.com/qgiraux/ponctualite-metro-rer-paris/data/summary.json";
+const DEFAULT_SRC = "https://raw.githubusercontent.com/qgiraux/paris-metro-rer-stats/data/summary.json";
 const BUCKETS = ["lt5", "5to10", "10to15", "ge15", "cancelled"];
 const COLORS = ["--b0", "--b1", "--b2", "--b3", "--b4"];
 const LABELS = {

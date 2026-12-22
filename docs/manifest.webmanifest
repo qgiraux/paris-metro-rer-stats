@@ -1,6 +1,6 @@
 {
-  "name": "Ponctualité métro & RER, mesurée",
-  "short_name": "Ponctualité",
+  "name": "Métro & RER de Paris : les stats",
+  "short_name": "Métro & RER",
   "description": "Statistiques indépendantes de ponctualité du métro et du RER parisiens.",
   "lang": "fr",
   "start_url": "./",
