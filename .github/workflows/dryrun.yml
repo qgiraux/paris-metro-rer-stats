@@ -4,7 +4,7 @@ name: dry-run
 # fresh state, temporary folder, no commit, no cache. Shows what it would record.
 on:
   pull_request:
-    paths: ["collector/**", ".github/workflows/dryrun.yml"]
+    paths: ["collector/**", ".github/workflows/dryrun.yml", ".github/workflows/plan.yml"]
   workflow_dispatch:
 
 permissions:
@@ -13,12 +13,16 @@ permissions:
 jobs:
   dry-run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Planned timetable from the GTFS (into the temporary folder)
+        run: |
+          curl -sSfL --retry 3 -o /tmp/gtfs.zip https://transport.data.gouv.fr/resources/80921/download
+          cd collector && python plan.py --gtfs /tmp/gtfs.zip --data-dir /tmp/dry
       - name: Collect into a temporary folder (2 polls)
         env:
           PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
@@ -40,6 +44,10 @@ jobs:
                   for slot, bins in sorted(slots.items()):
                       n = sum(bins.values()); med = sorted(int(k) for k, c in bins.items() for _ in range(c))[n // 2] / 2
                       print(f"  {names.get(line, line)} gaps {slot}: {n} gaps, median ~{med} min")
+              for line, slots in sorted(det.get("metro_excess", {}).items(), key=lambda x: names.get(x[0], x[0])):
+                  for slot, bins in sorted(slots.items()):
+                      n = sum(bins.values()); ok = sum(c for k, c in bins.items() if int(k) < 2)
+                      print(f"  {names.get(line, line)} vs plan {slot}: {n} gaps, {100*ok/n:.0f}% within planned +1 min, bins {dict(sorted(bins.items(), key=lambda x: int(x[0])))}")
               for line, slots in sorted(det.get("metro_passages", {}).items(), key=lambda x: names.get(x[0], x[0])):
                   print(f"  {names.get(line, line)} departures per half-hour: {slots}")
           PY

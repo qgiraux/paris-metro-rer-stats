@@ -252,13 +252,32 @@ def count_metro_passage(state, date, line, t):
     det[slot] = det.get(slot, 0) + 1
 
 
-def count_metro_gap(state, date, line, t, gap_min):
+PLANS, DATA_DIR = {}, None
+
+
+def planned_interval(date, line, quay, slot):
+    """Planned interval (minutes) at this quay and half-hour, from data/planned/<date>.json (written by plan.py)."""
+    if date not in PLANS:
+        p = Path(DATA_DIR or ".") / "planned" / f"{date}.json"
+        PLANS[date] = json.loads(p.read_text()).get("metro", {}) if p.exists() else None
+    sec = ((PLANS[date] or {}).get(line, {}).get(quay) or {}).get(slot)
+    return sec / 60 if sec else None
+
+
+def count_metro_gap(state, date, line, t, gap_min, quay=None):
     """Distribution of metro gaps per line and half-hour, in 30-second bins ("7" = 3:30 to 3:59),
     so gaps can later be compared with the planned interval at that time."""
     det = state.setdefault("detail", {}).setdefault(date, {}).setdefault("metro_gaps", {})
     bins = det.setdefault(line, {}).setdefault(half_hour(t), {})
     b = str(int(gap_min * 2))
     bins[b] = bins.get(b, 0) + 1
+    # extra wait compared with the planned interval at this quay ("2" = 1:00 to 1:29 more than planned;
+    # "-2" = a minute or more shorter than planned)
+    plan = planned_interval(date, line, quay, half_hour(t)) if quay else None
+    if plan:
+        ex = state["detail"][date].setdefault("metro_excess", {}).setdefault(line, {}).setdefault(half_hour(t), {})
+        e = str(max(int((gap_min - plan) * 2 // 1), -2))
+        ex[e] = ex.get(e, 0) + 1
 
 
 def _merge(a, b):
@@ -299,7 +318,7 @@ def flush_stations(state, data_dir, now):
         day = state["detail"].pop(date)
         if path.exists():
             old = json.loads(path.read_text())
-            for k in ("stations", "branches", "metro_passages", "metro_gaps"):
+            for k in ("stations", "branches", "metro_passages", "metro_gaps", "metro_excess"):
                 _merge(day.setdefault(k, {}), old.get(k, {}))
         day["buckets"], day["periods"] = BUCKETS, PERIODS
         path.write_text(json.dumps(day, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
@@ -330,7 +349,7 @@ def finalize(p, state, stats):
         if prev:
             gap = (t - parse_time(prev)).total_seconds() / 60
             if 0 < gap <= MAX_GAP_MIN:
-                count_metro_gap(state, date, p["line"], t, gap)
+                count_metro_gap(state, date, p["line"], t, gap, p["stop"])
                 b = bucket_minutes(gap)
                 stats.add(date, hour, p["line"], b)
                 count_station(state, date, p["line"], p["stop"], b, t)
@@ -406,6 +425,8 @@ def main():
     if not api_key and not args.sample:
         sys.exit("PRIM_API_KEY is not set")
 
+    global DATA_DIR
+    DATA_DIR = args.data_dir
     state_path = Path(args.state)
     state = load_state(state_path)
     stats = Stats(args.data_dir)
