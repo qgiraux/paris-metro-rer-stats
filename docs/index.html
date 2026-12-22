@@ -128,6 +128,7 @@
       <li><strong>Pondération :</strong> pour le RER, la RATP pondère par le nombre de voyageurs. Ici, chaque arrêt de chaque train compte pareil.</li>
       <li><strong>Métro :</strong> le chiffre officiel compare les intervalles réels à un objectif contractuel, et peut dépasser 100 %. Ici, on affiche simplement la répartition des attentes.</li>
       <li><strong>Mesure ou estimation :</strong> quand l'heure réelle n'est pas fournie, on retient la dernière estimation avant le départ ; l'écart peut alors être d'une minute ou deux. Pour le métro, ce sont toujours des estimations.</li>
+      <li><strong>Fraîcheur :</strong> la page ne recharge pas les données en continu ; rouvrez-la (ou revenez dans l'app après une heure) pour avoir les derniers chiffres.</li>
       <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme « environ » toutes les 5 minutes et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
     </ul>
     <h3>Code source</h3>
@@ -204,7 +205,7 @@ function ago(iso) {
 }
 function showStatus() {
   if (!DATA || !DATA.first_poll) return;
-  const late = (Date.now() - new Date(DATA.last_poll)) / 60000 > 45;
+  const late = ((lastLoad || Date.now()) - new Date(DATA.last_poll)) / 60000 > 45;
   $("status").innerHTML = `Collecte depuis le <b>${frStamp(DATA.first_poll)}</b> · dernière mise à jour <b>${ago(DATA.last_poll)}</b> (${frStamp(DATA.last_poll).split(" ").pop()})`
     + (late ? ` · <span class="warn">la collecte semble en pause</span>` : "");
 }
@@ -305,14 +306,14 @@ document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e =
 
 legend($("legend-rer"), "rer");
 legend($("legend-metro"), "metro");
-// ---- loading & auto-refresh (every 5 min, and when the app comes back to the foreground)
+// ---- loading: once on open; then only when the page/app comes back to the foreground with
+// data older than an hour (this isn't a live traffic page). GitHub's CDN cache is used on purpose.
+const REFRESH_MS = 60 * 60000;
 let PRESET = 7, loading = false, lastLoad = 0;
-function refreshData() {
-  if (loading) return;
+function loadData(force) {
+  if (loading || (!force && Date.now() - lastLoad < REFRESH_MS)) return;
   loading = true;
-  const u = new URL(summaryUrl(), location.href);
-  u.searchParams.set("t", Math.floor(Date.now() / 60000)); // bypass GitHub's CDN cache (1-min buckets)
-  return fetch(u, { cache: "no-store" })
+  return fetch(summaryUrl())
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(d => {
       const first = !DATA;
@@ -325,10 +326,10 @@ function refreshData() {
     .catch(() => { if (!DATA) $("range").textContent = "Pas encore de données : la collecte n'a rien publié."; })
     .finally(() => { loading = false; });
 }
-window.refreshData = refreshData; // called by the Android app when it comes back to the foreground
-refreshData();
-setInterval(() => { showStatus(); if (Date.now() - lastLoad > 5 * 60000) refreshData(); }, 60000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - lastLoad > 30000) refreshData(); });
+window.refreshData = () => loadData(); // called by the Android app when it comes back to the foreground
+loadData(true);
+setInterval(showStatus, 60000); // only updates the "il y a X min" text, no network
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadData(); });
 
 if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
