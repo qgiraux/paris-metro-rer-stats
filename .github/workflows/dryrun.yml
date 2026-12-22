@@ -36,6 +36,10 @@ jobs:
               for line, dests in sorted(det.get("branches", {}).items(), key=lambda x: names.get(x[0], x[0])):
                   tot = {d: sum(sum(c) for c in h.values()) for d, h in dests.items()}
                   print(f"  {names.get(line, line)} branches: " + ", ".join(f"{d} ({n})" for d, n in sorted(tot.items(), key=lambda x: -x[1])))
+              for line, slots in sorted(det.get("metro_gaps", {}).items(), key=lambda x: names.get(x[0], x[0])):
+                  for slot, bins in sorted(slots.items()):
+                      n = sum(bins.values()); med = sorted(int(k) for k, c in bins.items() for _ in range(c))[n // 2] / 2
+                      print(f"  {names.get(line, line)} gaps {slot}: {n} gaps, median ~{med} min")
               for line, slots in sorted(det.get("metro_passages", {}).items(), key=lambda x: names.get(x[0], x[0])):
                   print(f"  {names.get(line, line)} departures per half-hour: {slots}")
           PY

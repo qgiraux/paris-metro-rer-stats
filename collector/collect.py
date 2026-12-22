@@ -252,6 +252,15 @@ def count_metro_passage(state, date, line, t):
     det[slot] = det.get(slot, 0) + 1
 
 
+def count_metro_gap(state, date, line, t, gap_min):
+    """Distribution of metro gaps per line and half-hour, in 30-second bins ("7" = 3:30 to 3:59),
+    so gaps can later be compared with the planned interval at that time."""
+    det = state.setdefault("detail", {}).setdefault(date, {}).setdefault("metro_gaps", {})
+    bins = det.setdefault(line, {}).setdefault(half_hour(t), {})
+    b = str(int(gap_min * 2))
+    bins[b] = bins.get(b, 0) + 1
+
+
 def _merge(a, b):
     """Add nested counts b into a (lists element-wise, ints summed, dicts recursively)."""
     for k, v in b.items():
@@ -290,7 +299,7 @@ def flush_stations(state, data_dir, now):
         day = state["detail"].pop(date)
         if path.exists():
             old = json.loads(path.read_text())
-            for k in ("stations", "branches", "metro_passages"):
+            for k in ("stations", "branches", "metro_passages", "metro_gaps"):
                 _merge(day.setdefault(k, {}), old.get(k, {}))
         day["buckets"], day["periods"] = BUCKETS, PERIODS
         path.write_text(json.dumps(day, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
@@ -321,6 +330,7 @@ def finalize(p, state, stats):
         if prev:
             gap = (t - parse_time(prev)).total_seconds() / 60
             if 0 < gap <= MAX_GAP_MIN:
+                count_metro_gap(state, date, p["line"], t, gap)
                 b = bucket_minutes(gap)
                 stats.add(date, hour, p["line"], b)
                 count_station(state, date, p["line"], p["stop"], b, t)
