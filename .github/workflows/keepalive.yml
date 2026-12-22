@@ -20,7 +20,7 @@ jobs:
       - name: Commit monthly marker
         run: |
           date -u +%Y-%m-%d > .github/keepalive
-          git config user.name  "ratp-stats-bot"
+          git config user.name  "ponctualite-bot"
           git config user.email "actions@users.noreply.github.com"
           git add .github/keepalive
           if git diff --cached --quiet; then echo "already up to date"; exit 0; fi

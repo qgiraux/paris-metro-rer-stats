@@ -1,5 +1,5 @@
 // Network first, so the page and the stats are always fresh; the cached copy is only used offline.
-const CACHE = "ratp-stats-v1";
+const CACHE = "ponctualite-v1";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
