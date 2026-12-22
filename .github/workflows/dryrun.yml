@@ -1,0 +1,41 @@
+name: dry-run
+
+# Test a pull request's collector on real PRIM data without writing anything:
+# fresh state, temporary folder, no commit, no cache. Shows what it would record.
+on:
+  pull_request:
+    paths: ["collector/**", ".github/workflows/dryrun.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect into a temporary folder (2 polls)
+        env:
+          PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
+        run: python collector/collect.py --data-dir /tmp/dry --state /tmp/dry-state.json --polls 2 --interval 150
+      - name: What would be recorded
+        run: |
+          python - <<'PY'
+          import json
+          s = json.load(open("/tmp/dry-state.json"))
+          names = {k: v["name"] for k, v in json.load(open("collector/lines.json")).items() if not k.startswith("_")}
+          for date, det in s.get("detail", {}).items():
+              print(f"== {date} (in memory; written to detail/{date}.json after 04:00)")
+              st = det.get("stations", {})
+              print(f"stations by period: {sum(len(v) for v in st.values())} stops on {len(st)} lines")
+              for line, dests in sorted(det.get("branches", {}).items(), key=lambda x: names.get(x[0], x[0])):
+                  tot = {d: sum(sum(c) for c in h.values()) for d, h in dests.items()}
+                  print(f"  {names.get(line, line)} branches: " + ", ".join(f"{d} ({n})" for d, n in sorted(tot.items(), key=lambda x: -x[1])))
+              for line, slots in sorted(det.get("metro_passages", {}).items(), key=lambda x: names.get(x[0], x[0])):
+                  print(f"  {names.get(line, line)} departures per half-hour: {slots}")
+          PY
