@@ -11,6 +11,7 @@ Independent punctuality stats for Paris metro and RER lines, computed from Île-
 2. `collector/collect.py` keeps every train's latest estimate per stop. When a train leaves a stop, that passage is counted into `daily/YYYY-MM-DD.json` (per line, per hour).
 3. `collector/build_summary.py` writes `summary.json` (per line, per day).
 4. Stats are committed to the **`data`** branch. The in-flight state lives in the Actions cache.
+   Per-station counts (`stations/YYYY-MM-DD.json`, by raw IDFM stop ID, buckets in the order given in the file) are kept in the state during the day and written once the service day is over (after 04:00), to keep the git history small. Not shown on the page yet.
 5. `docs/index.html` (GitHub Pages) shows the last 7 days / 30 days / 12 months.
 
 ## Setup

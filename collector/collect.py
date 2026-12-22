@@ -197,18 +197,46 @@ class Stats:
             (self.dir / f"{date}.json").write_text(json.dumps(d, separators=(",", ":"), sort_keys=True))
 
 
+def count_station(state, date, line, stop, bucket):
+    """Per-station counts for the day, kept in the state (Actions cache) and written once the day is over."""
+    st = state.setdefault("stations", {}).setdefault(date, {}).setdefault(line, {})
+    c = st.setdefault(stop, [0] * len(BUCKETS))
+    c[BUCKETS.index(bucket)] += 1
+
+
+def flush_stations(state, data_dir, now):
+    """Write data/stations/<date>.json for every service day that is over; keep today's in the state."""
+    today, _ = service_day(now)
+    out = Path(data_dir) / "stations"
+    for date in sorted(d for d in state.get("stations", {}) if d < today):
+        out.mkdir(parents=True, exist_ok=True)
+        path = out / f"{date}.json"
+        day = state["stations"].pop(date)
+        if path.exists():  # merge late passages into an already written day
+            old = json.loads(path.read_text())["lines"]
+            for line, stops in old.items():
+                for stop, c in stops.items():
+                    cur = day.setdefault(line, {}).setdefault(stop, [0] * len(BUCKETS))
+                    day[line][stop] = [a + b for a, b in zip(cur, c)]
+        path.write_text(json.dumps({"buckets": BUCKETS, "lines": day}, separators=(",", ":"), sort_keys=True))
+        print(f"stations: wrote {path.name} ({sum(len(v) for v in day.values())} stops)")
+
+
 def finalize(p, state, stats):
     t = parse_time(p["expected"])
     date, hour = service_day(t)
     kind = LINES[p["line"]]["kind"]
     if p["cancelled"]:
         stats.add(date, hour, p["line"], "cancelled")
+        count_station(state, date, p["line"], p["stop"], "cancelled")
         return
     if kind == "rer":
         if not p["aimed"]:
             return  # no plan to compare with
         delay_min = (t - parse_time(p["aimed"])).total_seconds() / 60
-        stats.add(date, hour, p["line"], bucket_minutes(max(delay_min, 0)))
+        b = bucket_minutes(max(delay_min, 0))
+        stats.add(date, hour, p["line"], b)
+        count_station(state, date, p["line"], p["stop"], b)
     else:
         key = f'{p["line"]}|{p["stop"]}|{p["dir"]}'
         prev = state["last_pass"].get(key)
@@ -216,7 +244,9 @@ def finalize(p, state, stats):
         if prev:
             gap = (t - parse_time(prev)).total_seconds() / 60
             if 0 < gap <= MAX_GAP_MIN:
-                stats.add(date, hour, p["line"], bucket_minutes(gap))
+                b = bucket_minutes(gap)
+                stats.add(date, hour, p["line"], b)
+                count_station(state, date, p["line"], p["stop"], b)
 
 
 def process(siri, now, state, stats):
@@ -314,6 +344,7 @@ def main():
     state["last_pass"] = {k: v for k, v in state["last_pass"].items() if parse_time(v) > cutoff}
 
     stats.save()
+    flush_stations(state, args.data_dir, datetime.now(timezone.utc))
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(json.dumps(state, separators=(",", ":")))
 
