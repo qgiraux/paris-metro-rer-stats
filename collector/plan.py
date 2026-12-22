@@ -68,11 +68,15 @@ def main():
         if not seq:
             continue
         first, last = names.get(seq[0][1], "?"), names.get(seq[-1][1], "?")
-        for _, sid, mins in seq:
-            r = ref[line].setdefault(siri_ref(line, num(sid)), {"name": names.get(sid, "?"), "ends": {}})
+        for i, (_, sid, mins) in enumerate(seq):
+            r = ref[line].setdefault(siri_ref(line, num(sid)), {"name": names.get(sid, "?"), "ends": {}, "near": {}})
             if t["service_id"] in active:  # where today's trains serving this station come from / go to
                 for e in (first, last):
                     r["ends"][e] = r["ends"].get(e, 0) + 1
+                # the end of the trip closest to this station (in stops): tells which side the station is on
+                if i != len(seq) - 1 - i:
+                    near = first if i < len(seq) - 1 - i else last
+                    r["near"][near] = r["near"].get(near, 0) + 1
             if LINES[line]["kind"] == "metro" and t["service_id"] in active:
                 deps[(line, siri_ref(line, num(sid)))].append(mins)
 
