@@ -43,6 +43,14 @@ jobs:
           key: state-${{ github.run_id }}
           restore-keys: state-
 
+      # One time only: pick up the state exported by the old repo (qgiraux/ratp-stats) when it was moved here.
+      - name: Import migrated state
+        run: |
+          if [ ! -f state/state.json ] && [ -f data-branch/_migration/state.json ]; then
+            mkdir -p state && cp data-branch/_migration/state.json state/state.json && echo "imported migrated state"
+          fi
+          rm -rf data-branch/_migration
+
       - name: Poll PRIM
         env:
           PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
