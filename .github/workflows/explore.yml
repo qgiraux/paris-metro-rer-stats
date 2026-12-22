@@ -1,0 +1,20 @@
+name: explore-gtfs
+on:
+  push:
+    branches: [explore-gtfs]
+permissions:
+  contents: read
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Download GTFS
+        run: curl -sSL -o /tmp/gtfs.zip https://transport.data.gouv.fr/resources/80921/download && ls -l /tmp/gtfs.zip
+      - name: Explore
+        env:
+          PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
+        run: python tools/gtfs_explore.py /tmp/gtfs.zip
