@@ -12,8 +12,9 @@ Independent punctuality stats for Paris metro and RER lines, computed from Île-
 3. `collector/build_summary.py` writes `summary.json` (per line, per day).
 4. Stats are committed to the **`data`** branch. The in-flight state lives in the Actions cache.
    Per-station counts (`stations/YYYY-MM-DD.json`, by raw IDFM stop ID, buckets in the order given in the file) are kept in the state during the day and written once the service day is over (after 04:00), to keep the git history small. Not shown on the page yet.
-   `detail/YYYY-MM-DD.json` (same rhythm) adds: per-station counts by period of the day (`periods`: before 7:30, morning peak 7:30–9:30, off-peak, evening peak 16:30–19:30, evening), RER counts by destination (= branch) and hour, and metro departures per half-hour (to compare later with the planned service).
-5. `docs/index.html` (GitHub Pages) shows the last 7 days / 30 days / 12 months.
+   `detail/YYYY-MM-DD.json` (same rhythm) adds: per-station counts by period of the day (`periods`: before 7:30, morning peak 7:30–9:30, off-peak, evening peak 16:30–19:30, evening), RER counts by destination (= branch) and hour, metro departures per half-hour, and the distribution of metro gaps per line and half-hour in 30-second bins (`metro_gaps`, key = gap×2 rounded down), to compare with the planned interval.
+5. `.github/workflows/plan.yml` runs daily at ~04:17 Paris: `collector/plan.py` reads IDFM's GTFS (planned timetable) and writes `planned/YYYY-MM-DD.json` (planned metro interval per quay and half-hour) and `ref/stations.json` (station names, trains' termini). The collector compares each metro gap with the planned interval (`metro_excess`).
+6. `docs/index.html` (GitHub Pages) shows the last 7 days / 30 days / 12 months.
 
 ## Setup
 

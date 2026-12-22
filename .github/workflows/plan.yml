@@ -1,0 +1,43 @@
+name: plan
+
+# Once a day, before the first trains: save the planned timetable of the day from IDFM's GTFS
+# (planned metro interval per quay and half-hour; station names). The GTFS only covers the coming
+# days, so this is also how past plans are kept.
+on:
+  schedule:
+    - cron: "17 3 * * *"   # 04:17 Paris in winter (03:17 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collector        # never at the same time as the collection (both write to the data branch)
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check out data branch
+        run: |
+          git config user.name  "paris-metro-rer-stats-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch origin data
+          git worktree add data-branch data
+      - name: Download GTFS
+        run: curl -sSfL --retry 3 -o /tmp/gtfs.zip https://transport.data.gouv.fr/resources/80921/download && ls -l /tmp/gtfs.zip
+      - name: Planned timetable of the day
+        run: cd collector && python plan.py --gtfs /tmp/gtfs.zip --data-dir ../data-branch
+      - name: Commit
+        working-directory: data-branch
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -q -m "plan $(date -u +%Y-%m-%d)"
+          git push -q origin data
