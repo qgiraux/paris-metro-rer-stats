@@ -138,6 +138,8 @@ def iter_calls(siri):
                 journey = val(j.get("DatedVehicleJourneyRef")) or val(
                     (j.get("FramedVehicleJourneyRef") or {}).get("DatedVehicleJourneyRef"))
                 direction = val(j.get("DirectionRef")) or val(j.get("DestinationRef")) or val(j.get("DirectionName")) or "?"
+                # destination (= branch for the RER), e.g. "Saint-Rémy-lès-Chevreuse"
+                dest = val(j.get("DestinationName")) or val(j.get("DestinationRef")) or "?"
                 journey_cancelled = bool(j.get("Cancellation"))
                 calls = (j.get("EstimatedCalls") or {}).get("EstimatedCall", [])
                 recorded = (j.get("RecordedCalls") or {}).get("RecordedCall", [])
@@ -156,7 +158,7 @@ def iter_calls(siri):
                     if when is None:
                         continue
                     yield {
-                        "line": lid, "journey": journey, "stop": stop, "dir": direction,
+                        "line": lid, "journey": journey, "stop": stop, "dir": direction, "dest": dest,
                         "aimed": aimed.isoformat() if aimed else None,
                         "expected": when.isoformat(),
                         "cancelled": cancelled,
@@ -197,11 +199,70 @@ class Stats:
             (self.dir / f"{date}.json").write_text(json.dumps(d, separators=(",", ":"), sort_keys=True))
 
 
-def count_station(state, date, line, stop, bucket):
-    """Per-station counts for the day, kept in the state (Actions cache) and written once the day is over."""
+# Periods of the day (Paris time), following RATP's peak hours: 7:30-9:30 and 16:30-19:30.
+PERIODS = ["avant_hpm", "hpm", "creuse", "hps", "soir"]
+
+
+def period(t):
+    local = t.astimezone(PARIS)
+    m = local.hour * 60 + local.minute
+    if local.hour < SERVICE_DAY_CUTOFF_H:
+        return "soir"  # after midnight: end of the previous service day
+    if m < 7 * 60 + 30:
+        return "avant_hpm"
+    if m < 9 * 60 + 30:
+        return "hpm"
+    if m < 16 * 60 + 30:
+        return "creuse"
+    if m < 19 * 60 + 30:
+        return "hps"
+    return "soir"
+
+
+def half_hour(t):
+    local = t.astimezone(PARIS)
+    return f"{local.hour:02d}:{0 if local.minute < 30 else 30:02d}"
+
+
+def _bump(d, keys, bucket):
+    for k in keys[:-1]:
+        d = d.setdefault(k, {})
+    c = d.setdefault(keys[-1], [0] * len(BUCKETS))
+    c[BUCKETS.index(bucket)] += 1
+
+
+def count_station(state, date, line, stop, bucket, t=None, dest=None):
+    """Per-station (and per-period, per-branch) counts for the day, kept in the state (Actions cache)
+    and written once the day is over."""
     st = state.setdefault("stations", {}).setdefault(date, {}).setdefault(line, {})
     c = st.setdefault(stop, [0] * len(BUCKETS))
     c[BUCKETS.index(bucket)] += 1
+    if t is None:
+        return
+    det = state.setdefault("detail", {}).setdefault(date, {})
+    _bump(det.setdefault("stations", {}), [line, stop, period(t)], bucket)
+    if dest is not None:  # RER: by destination (branch) and hour
+        _bump(det.setdefault("branches", {}), [line, dest, f"{t.astimezone(PARIS).hour:02d}"], bucket)
+
+
+def count_metro_passage(state, date, line, t):
+    """Every metro departure, per half-hour: to compare later with the planned number of trains."""
+    det = state.setdefault("detail", {}).setdefault(date, {}).setdefault("metro_passages", {}).setdefault(line, {})
+    slot = half_hour(t)
+    det[slot] = det.get(slot, 0) + 1
+
+
+def _merge(a, b):
+    """Add nested counts b into a (lists element-wise, ints summed, dicts recursively)."""
+    for k, v in b.items():
+        if k not in a:
+            a[k] = v
+        elif isinstance(v, dict):
+            _merge(a[k], v)
+        elif isinstance(v, list):
+            a[k] = [x + y for x, y in zip(a[k], v)]
+        else:
+            a[k] = a[k] + v
 
 
 def flush_stations(state, data_dir, now):
@@ -221,14 +282,29 @@ def flush_stations(state, data_dir, now):
         path.write_text(json.dumps({"buckets": BUCKETS, "lines": day}, separators=(",", ":"), sort_keys=True))
         print(f"stations: wrote {path.name} ({sum(len(v) for v in day.values())} stops)")
 
+    # detail/<date>.json: stations by period, RER branches by hour, metro departures per half-hour
+    out = Path(data_dir) / "detail"
+    for date in sorted(d for d in state.get("detail", {}) if d < today):
+        out.mkdir(parents=True, exist_ok=True)
+        path = out / f"{date}.json"
+        day = state["detail"].pop(date)
+        if path.exists():
+            old = json.loads(path.read_text())
+            for k in ("stations", "branches", "metro_passages"):
+                _merge(day.setdefault(k, {}), old.get(k, {}))
+        day["buckets"], day["periods"] = BUCKETS, PERIODS
+        path.write_text(json.dumps(day, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
+        print(f"detail: wrote {path.name}")
+
 
 def finalize(p, state, stats):
     t = parse_time(p["expected"])
     date, hour = service_day(t)
     kind = LINES[p["line"]]["kind"]
+    dest = p.get("dest", "?") if kind == "rer" else None
     if p["cancelled"]:
         stats.add(date, hour, p["line"], "cancelled")
-        count_station(state, date, p["line"], p["stop"], "cancelled")
+        count_station(state, date, p["line"], p["stop"], "cancelled", t, dest)
         return
     if kind == "rer":
         if not p["aimed"]:
@@ -236,8 +312,9 @@ def finalize(p, state, stats):
         delay_min = (t - parse_time(p["aimed"])).total_seconds() / 60
         b = bucket_minutes(max(delay_min, 0))
         stats.add(date, hour, p["line"], b)
-        count_station(state, date, p["line"], p["stop"], b)
+        count_station(state, date, p["line"], p["stop"], b, t, dest)
     else:
+        count_metro_passage(state, date, p["line"], t)
         key = f'{p["line"]}|{p["stop"]}|{p["dir"]}'
         prev = state["last_pass"].get(key)
         state["last_pass"][key] = p["expected"]
@@ -246,7 +323,7 @@ def finalize(p, state, stats):
             if 0 < gap <= MAX_GAP_MIN:
                 b = bucket_minutes(gap)
                 stats.add(date, hour, p["line"], b)
-                count_station(state, date, p["line"], p["stop"], b)
+                count_station(state, date, p["line"], p["stop"], b, t)
 
 
 def process(siri, now, state, stats):
