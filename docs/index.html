@@ -149,7 +149,7 @@
     <h3>Données</h3>
     <p>Données sources : Île-de-France Mobilités (plateforme PRIM), sous licence <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License (ODbL)</a>. Les statistiques calculées ici sont publiées sous la même licence, sur la branche <code>data</code> du dépôt.</p>
     <h3>Vie privée</h3>
-    <p>Aucun cookie, aucune mesure d'audience, aucun compte. Vos lignes favorites sont enregistrées uniquement sur votre appareil.</p>
+    <p>Aucun cookie, aucun compte. Le nombre de visites est mesuré de façon anonyme avec <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>, sans cookie ni identifiant personnel : page vue, site d'origine, type de navigateur, pays et taille d'écran. Vos lignes favorites sont enregistrées uniquement sur votre appareil.</p>
   </div>
   <form method="dialog" class="close"><button class="pill">Fermer</button></form>
 </dialog>
@@ -330,6 +330,14 @@ window.refreshData = () => loadData(); // called by the Android app when it come
 loadData(true);
 setInterval(showStatus, 60000); // only updates the "il y a X min" text, no network
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadData(); });
+
+// Anonymous visit counting (GoatCounter, no cookies) — website only, not the Android app.
+if (location.hostname.endsWith("github.io")) {
+  const gc = document.createElement("script");
+  gc.async = true; gc.src = "https://gc.zgo.at/count.js";
+  gc.dataset.goatcounter = "https://qgiraux.goatcounter.com/count";
+  document.body.appendChild(gc);
+}
 
 if ("serviceWorker" in navigator && location.hostname.endsWith("github.io")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
