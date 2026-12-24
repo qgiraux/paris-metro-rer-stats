@@ -24,6 +24,7 @@
   h1 { font-size: 1.45rem; margin: 0 0 4px; }
   h2 { font-size: 1.05rem; margin: 26px 0 4px; }
   .status { font-size: .85rem; margin: -6px 0 0; color: var(--muted); }
+  header h1 { margin-top: 4px; }
   .status b { color: var(--text); font-weight: 600; }
   .status .warn { color: var(--b3); }
   .sub, .note { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
@@ -79,13 +80,11 @@
 <body>
 <main>
   <header>
-    <div>
-      <h1>Métro & RER de Paris : les stats</h1>
-      <p class="sub">Chiffres calculés à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
-      <p class="status" id="status"></p>
-    </div>
+    <h1>Métro & RER de Paris : les stats</h1>
     <button class="pill" data-open="method">Méthode</button>
   </header>
+  <p class="sub">Chiffres calculés à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
+  <p class="status" id="status"></p>
 
   <div class="periods" role="group" aria-label="Période">
     <button class="pill" data-days="7" aria-pressed="true">7 jours</button>
@@ -106,6 +105,7 @@
 
   <h2>RER — retard par rapport à l'horaire</h2>
   <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard. Touchez une ligne pour le détail par branche.</p>
+  <p class="note" id="rer-since"></p>
   <div class="legend" id="legend-rer"></div>
   <div id="rer"></div>
 
@@ -299,9 +299,10 @@ function render() {
   if (!DATA) return;
   const keep = DATES.filter(d => (!RANGE.from || d >= RANGE.from) && (!RANGE.to || d <= RANGE.to));
   const totals = {}; const polls = { ok: 0, failed: 0 }; const dis = {}; const branches = {}; const metro = {};
-  let metroSince = null;
+  let metroSince = null, branchSince = null;
   for (const d of keep) {
     const day = DATA.days[d];
+    if (day.branches) branchSince ||= d;
     for (const [line, brs] of Object.entries(day.branches || {})) for (const [name, c] of Object.entries(brs)) {
       const t = (branches[line] ||= {})[name] ||= [0, 0, 0, 0, 0];
       c.forEach((v, i) => t[i] += v);
@@ -331,6 +332,7 @@ function render() {
   const favIds = ids.filter(id => FAVS.has(id));
   $("fav-section").hidden = !favIds.length;
   const T = { lines: totals, dis, branches, metro };
+  $("rer-since").textContent = branchSince && branchSince > keep[0] ? `Détail par branche disponible depuis le ${frDate(branchSince)} : il ne compte pas les jours précédents.` : "";
   const firstEver = DATES.find(d => DATA.days[d].metro_ex);
   $("metro-since").textContent = !firstEver ? "La comparaison à l'offre prévue démarre : premiers chiffres dans quelques heures."
     : !metroSince ? `Pas de comparaison à l'offre prévue sur cette période : elle est disponible depuis le ${frDate(firstEver)}.`
