@@ -104,7 +104,7 @@
   </section>
 
   <h2>RER — retard par rapport à l'horaire</h2>
-  <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard. Touchez une ligne pour le détail par branche.</p>
+  <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard. Touchez « Détail par branche » sous une ligne pour la voir branche par branche.</p>
   <p class="note" id="rer-since"></p>
   <div class="legend" id="legend-rer"></div>
   <div id="rer"></div>
@@ -126,7 +126,7 @@
   <div class="in">
     <h2>Comment c'est calculé</h2>
     <h3>La source</h3>
-    <p>Toutes les 2 à 3 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
+    <p>En moyenne toutes les 4 à 5 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
     <h3>RER</h3>
     <p>Pour chaque arrêt desservi, on prend l'heure de départ réelle mesurée quand le flux la fournit, sinon la dernière estimation reçue avant le départ, et on la compare à l'horaire prévu. Le passage est classé : moins de 5 min (à l'heure), 5–10, 10–15, plus de 15 min de retard, ou supprimé si l'arrêt est annoncé comme annulé.</p>
     <h3>Métro</h3>
@@ -138,10 +138,10 @@
     <h3>Pourquoi c'est différent des chiffres officiels</h3>
     <ul>
       <li><strong>Pondération :</strong> pour le RER, les chiffres officiels pondèrent par le nombre de voyageurs. Ici, chaque arrêt de chaque train compte pareil.</li>
-      <li><strong>Métro :</strong> le chiffre officiel compare les intervalles réels à un objectif contractuel, et peut dépasser 100 %. Ici, on affiche simplement la répartition des attentes.</li>
+      <li><strong>Métro :</strong> le chiffre officiel compare la production de la ligne à un objectif contractuel, et peut dépasser 100 %. Ici, chaque écart entre deux rames est comparé à l'intervalle prévu à ce quai, et on affiche la part des écarts conformes et l'attente en plus des autres.</li>
       <li><strong>Mesure ou estimation :</strong> quand l'heure réelle n'est pas fournie, on retient la dernière estimation avant le départ ; l'écart peut alors être d'une minute ou deux. Pour le métro, ce sont toujours des estimations.</li>
-      <li><strong>Fraîcheur :</strong> la page ne recharge pas les données en continu ; rouvrez-la (ou revenez dans l'app après une heure) pour avoir les derniers chiffres.</li>
-      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme « environ » toutes les 5 minutes et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
+      <li><strong>Fraîcheur :</strong> la page ne recharge pas les données en continu. Rechargez-la, ou revenez dessus après plus d'une heure, pour avoir les derniers chiffres.</li>
+      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme toutes les 5 à 10 minutes environ et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
     </ul>
     <h3>Code source</h3>
     <p>Tout est public : <a href="https://github.com/qgiraux/paris-metro-rer-stats" target="_blank" rel="noopener">github.com/qgiraux/paris-metro-rer-stats</a>.</p>
@@ -175,7 +175,7 @@ const LABELS = {
   metro: ["Écart <5 min", "Écart 5–10 min", "Écart 10–15 min", "Écart 15+ min", "Supprimé"],
 };
 const MBUCKETS = ["ok", "1to3", "3to5", "ge5"];
-const MLABELS = ["Conforme au prévu (≤ +1 min)", "+1 à +3 min d'attente", "+3 à +5 min", "+5 min et plus"];
+const MLABELS = ["Conforme au prévu (≤ +1 min)", "1 à 3 min de plus que prévu", "3 à 5 min de plus", "5 min de plus ou davantage"];
 const MSHORT = ["Conforme", "+1–3", "+3–5", "+5"];
 const PERIODS = { avant_hpm: "Avant 7h30", hpm: "Pointe du matin (7h30–9h30)", creuse: "Heures creuses (9h30–16h30)", hps: "Pointe du soir (16h30–19h30)", soir: "Soirée (après 19h30)" };
 const OPEN = new Set(); // expanded rows survive a re-render
