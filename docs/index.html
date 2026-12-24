@@ -163,11 +163,11 @@
   <div class="in">
     <h2>Comment c'est calculé</h2>
     <h3>La source</h3>
-    <p>En moyenne toutes les 4 à 5 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
+    <p>Environ toutes les 2 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
     <h3>RER</h3>
     <p>Pour chaque arrêt desservi, on prend l'heure de départ réelle mesurée quand le flux la fournit, sinon la dernière estimation reçue avant le départ, et on la compare à l'horaire prévu. Le passage est classé : moins de 5 min (à l'heure), 5–10, 10–15, plus de 15 min de retard, ou supprimé si l'arrêt est annoncé comme annulé.</p>
     <h3>Métro</h3>
-    <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence, qui change au cours de la journée et d'une ligne à l'autre. Chaque jour, on relève dans l'horaire théorique d'Île-de-France Mobilités (GTFS) l'intervalle prévu entre deux rames, pour chaque quai et chaque demi-heure. Chaque écart réel entre deux rames est comparé à l'intervalle prévu à ce quai à ce moment-là : « conforme » s'il ne le dépasse pas de plus d'1 minute, puis +1 à +3 min, +3 à +5 min, +5 min et plus. Une ligne peu fréquente (3bis, 7bis) n'est donc pas pénalisée si elle respecte son offre. Les écarts de plus de 45 min (début de service, fermeture) sont ignorés. Le détail par période suit les heures de pointe de la RATP (7h30–9h30, 16h30–19h30).</p>
+    <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence, qui change au cours de la journée et d'une ligne à l'autre. Chaque jour, on relève dans l'horaire théorique d'Île-de-France Mobilités (GTFS) l'intervalle prévu entre deux rames, pour chaque quai et chaque demi-heure. Chaque écart réel entre deux rames est comparé à l'intervalle prévu à ce quai à ce moment-là : « conforme » s'il ne le dépasse pas de plus d'1 minute, puis +1 à +3 min, +3 à +5 min, +5 min et plus. Une ligne peu fréquente (3bis, 7bis) n'est donc pas pénalisée si elle respecte son offre. Pour le métro, le flux ne montre que les 3 ou 4 prochaines rames de chaque quai : si la collecte a eu un trou plus long que ce que le quai laisse voir, une rame a pu passer sans être vue, et l'écart n'est alors pas compté. Les écarts de plus de 45 min (début de service, fermeture) sont aussi ignorés. Le détail par période suit les heures de pointe de la RATP (7h30–9h30, 16h30–19h30).</p>
     <h3>Branches du RER</h3>
     <p>Chaque gare est rattachée à une branche selon les terminus les plus proches des trains qui la desservent ; les gares que se partagent plusieurs branches forment le tronc commun. Quelques gares situées entre deux embranchements sont classées à la main.</p>
     <h3>Incidents et travaux</h3>
@@ -178,7 +178,7 @@
       <li><strong>Métro :</strong> le chiffre officiel compare la production de la ligne à un objectif contractuel, et peut dépasser 100 %. Ici, chaque écart entre deux rames est comparé à l'intervalle prévu à ce quai, et on affiche la part des écarts conformes et l'attente en plus des autres.</li>
       <li><strong>Mesure ou estimation :</strong> quand l'heure réelle n'est pas fournie, on retient la dernière estimation avant le départ ; l'écart peut alors être d'une minute ou deux. Pour le métro, ce sont toujours des estimations.</li>
       <li><strong>Fraîcheur :</strong> la page ne recharge pas les données en continu. Rechargez-la, ou revenez dessus après plus d'une heure, pour avoir les derniers chiffres.</li>
-      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme toutes les 5 à 10 minutes environ et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
+      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme toutes les 5 à 10 minutes environ (4 relevés à chaque fois) et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
     </ul>
     <h3>Code source</h3>
     <p>Tout est public : <a href="https://github.com/qgiraux/paris-metro-rer-stats" target="_blank" rel="noopener">github.com/qgiraux/paris-metro-rer-stats</a>.</p>

@@ -15,7 +15,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
 
@@ -55,7 +55,7 @@ jobs:
         env:
           PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
         run: |
-          python collector/collect.py --data-dir data-branch --state state/state.json --polls 2 --interval 150
+          python collector/collect.py --data-dir data-branch --state state/state.json --polls 4 --interval 120
           python collector/disruptions.py --data-dir data-branch
           python collector/build_summary.py --data-dir data-branch
 

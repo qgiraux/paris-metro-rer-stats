@@ -26,7 +26,7 @@ jobs:
       - name: Collect into a temporary folder (2 polls)
         env:
           PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
-        run: python collector/collect.py --data-dir /tmp/dry --state /tmp/dry-state.json --polls 2 --interval 150
+        run: python collector/collect.py --data-dir /tmp/dry --state /tmp/dry-state.json --polls 4 --interval 120
       - name: What would be recorded
         run: |
           python - <<'PY'
