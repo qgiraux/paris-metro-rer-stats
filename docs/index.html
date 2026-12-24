@@ -51,10 +51,10 @@
   .more summary::-webkit-details-marker { display: none; }
   .more summary::before { content: "▸ "; }
   .more[open] summary::before { content: "▾ "; }
-  .sub { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr; gap: 4px 10px; align-items: center; margin: 4px 0 6px; }
-  .sub .nm { font-size: .8rem; line-height: 1.2; }
-  .sub .bar { height: 10px; }
-  .sub .pc { grid-column: 2; font-size: .75rem; color: var(--muted); margin-top: -2px; font-variant-numeric: tabular-nums; }
+  .subs { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr; gap: 4px 10px; align-items: center; margin: 4px 0 6px; }
+  .subs .nm { font-size: .8rem; line-height: 1.2; }
+  .subs .bar { height: 10px; }
+  .subs .pc { grid-column: 2; font-size: .75rem; color: var(--muted); margin-top: -2px; font-variant-numeric: tabular-nums; }
   .dis { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82rem; }
   .dis summary { cursor: pointer; color: var(--muted); list-style: none; }
   .dis summary::-webkit-details-marker { display: none; }
@@ -269,7 +269,7 @@ function subList(title, id, items, colors, labels, firstLabel, unit) {
     const b = bar(counts, colors, labels);
     return `<div class="nm">${esc(name)}</div><div class="bar">${b.html}</div><div class="pc">${firstLabel} ${pctFr(b.pct[0])} · ${plural(b.n, unit)}</div>`;
   }).join("");
-  return `<details class="more" data-exp="${id}"${OPEN.has(id) ? " open" : ""}><summary>${title}</summary><div class="sub">${rows}</div></details>`;
+  return `<details class="more" data-exp="${id}"${OPEN.has(id) ? " open" : ""}><summary>${title}</summary><div class="subs">${rows}</div></details>`;
 }
 
 function rowHtml(id, T) {
