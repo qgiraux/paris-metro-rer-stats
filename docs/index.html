@@ -24,6 +24,7 @@
   h1 { font-size: 1.45rem; margin: 0 0 4px; }
   h2 { font-size: 1.05rem; margin: 26px 0 4px; }
   .status { font-size: .85rem; margin: -6px 0 0; color: var(--muted); }
+  header h1 { margin-top: 4px; }
   .status b { color: var(--text); font-weight: 600; }
   .status .warn { color: var(--b3); }
   .sub, .note { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
@@ -45,6 +46,15 @@
   .empty { color: var(--muted); font-size: .85rem; }
   .fav { border: 0; background: none; font-size: 1.3rem; line-height: 1; padding: 4px; color: var(--muted); }
   .fav[aria-pressed="true"] { color: var(--star); }
+  .more { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82rem; }
+  .more summary { cursor: pointer; color: var(--muted); list-style: none; padding: 4px 0; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::before { content: "▸ "; }
+  .more[open] summary::before { content: "▾ "; }
+  .subs { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr; gap: 4px 10px; align-items: center; margin: 4px 0 6px; }
+  .subs .nm { font-size: .8rem; line-height: 1.2; }
+  .subs .bar { height: 10px; }
+  .subs .pc { grid-column: 2; font-size: .75rem; color: var(--muted); margin-top: -2px; font-variant-numeric: tabular-nums; }
   .dis { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82rem; }
   .dis summary { cursor: pointer; color: var(--muted); list-style: none; }
   .dis summary::-webkit-details-marker { display: none; }
@@ -70,13 +80,11 @@
 <body>
 <main>
   <header>
-    <div>
-      <h1>Métro & RER de Paris : les stats</h1>
-      <p class="sub">Chiffres calculés à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
-      <p class="status" id="status"></p>
-    </div>
+    <h1>Métro & RER de Paris : les stats</h1>
     <button class="pill" data-open="method">Méthode</button>
   </header>
+  <p class="sub">Chiffres calculés à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
+  <p class="status" id="status"></p>
 
   <div class="periods" role="group" aria-label="Période">
     <button class="pill" data-days="7" aria-pressed="true">7 jours</button>
@@ -96,12 +104,14 @@
   </section>
 
   <h2>RER — retard par rapport à l'horaire</h2>
-  <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard.</p>
+  <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard. Touchez « Détail par branche » sous une ligne pour la voir branche par branche.</p>
+  <p class="note" id="rer-since"></p>
   <div class="legend" id="legend-rer"></div>
   <div id="rer"></div>
 
-  <h2>Métro — écart entre deux trains</h2>
-  <p class="note">Le métro fonctionne à la fréquence, pas à l'horaire : on mesure l'attente entre deux rames successives à chaque station.</p>
+  <h2>Métro — attente par rapport à l'offre prévue</h2>
+  <p class="note">Le métro fonctionne à la fréquence, pas à l'horaire. Pour chaque station, on compare l'écart entre deux rames à l'intervalle prévu à ce moment-là (horaire théorique IDFM) : « conforme » = au plus 1 minute de plus que prévu.</p>
+  <p class="note" id="metro-since"></p>
   <div class="legend" id="legend-metro"></div>
   <div id="metro"></div>
 
@@ -116,20 +126,22 @@
   <div class="in">
     <h2>Comment c'est calculé</h2>
     <h3>La source</h3>
-    <p>Toutes les 2 à 3 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
+    <p>En moyenne toutes les 4 à 5 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
     <h3>RER</h3>
     <p>Pour chaque arrêt desservi, on prend l'heure de départ réelle mesurée quand le flux la fournit, sinon la dernière estimation reçue avant le départ, et on la compare à l'horaire prévu. Le passage est classé : moins de 5 min (à l'heure), 5–10, 10–15, plus de 15 min de retard, ou supprimé si l'arrêt est annoncé comme annulé.</p>
     <h3>Métro</h3>
-    <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence. On mesure donc l'écart entre deux rames successives à une même station et dans le même sens, classé de la même façon (moins de 5 min, 5–10, 10–15, plus de 15). Les écarts de plus de 45 min (début de service, fermeture) sont ignorés.</p>
+    <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence, qui change au cours de la journée et d'une ligne à l'autre. Chaque jour, on relève dans l'horaire théorique d'Île-de-France Mobilités (GTFS) l'intervalle prévu entre deux rames, pour chaque quai et chaque demi-heure. Chaque écart réel entre deux rames est comparé à l'intervalle prévu à ce quai à ce moment-là : « conforme » s'il ne le dépasse pas de plus d'1 minute, puis +1 à +3 min, +3 à +5 min, +5 min et plus. Une ligne peu fréquente (3bis, 7bis) n'est donc pas pénalisée si elle respecte son offre. Les écarts de plus de 45 min (début de service, fermeture) sont ignorés. Le détail par période suit les heures de pointe de la RATP (7h30–9h30, 16h30–19h30).</p>
+    <h3>Branches du RER</h3>
+    <p>Chaque gare est rattachée à une branche selon les terminus les plus proches des trains qui la desservent ; les gares que se partagent plusieurs branches forment le tronc commun. Quelques gares situées entre deux embranchements sont classées à la main.</p>
     <h3>Incidents et travaux</h3>
     <p>À chaque collecte, on relève aussi les messages d'info trafic en cours (API « Messages Info Trafic » d'IDFM) sur les lignes suivies. Ils s'affichent sous chaque ligne pour la période choisie, avec l'heure à laquelle on les a vus pour la première et la dernière fois. Ces messages expliquent souvent un mauvais résultat, mais ils ne sont pas utilisés dans le calcul des chiffres.</p>
     <h3>Pourquoi c'est différent des chiffres officiels</h3>
     <ul>
       <li><strong>Pondération :</strong> pour le RER, les chiffres officiels pondèrent par le nombre de voyageurs. Ici, chaque arrêt de chaque train compte pareil.</li>
-      <li><strong>Métro :</strong> le chiffre officiel compare les intervalles réels à un objectif contractuel, et peut dépasser 100 %. Ici, on affiche simplement la répartition des attentes.</li>
+      <li><strong>Métro :</strong> le chiffre officiel compare la production de la ligne à un objectif contractuel, et peut dépasser 100 %. Ici, chaque écart entre deux rames est comparé à l'intervalle prévu à ce quai, et on affiche la part des écarts conformes et l'attente en plus des autres.</li>
       <li><strong>Mesure ou estimation :</strong> quand l'heure réelle n'est pas fournie, on retient la dernière estimation avant le départ ; l'écart peut alors être d'une minute ou deux. Pour le métro, ce sont toujours des estimations.</li>
-      <li><strong>Fraîcheur :</strong> la page ne recharge pas les données en continu ; rouvrez-la (ou revenez dans l'app après une heure) pour avoir les derniers chiffres.</li>
-      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme « environ » toutes les 5 minutes et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
+      <li><strong>Fraîcheur :</strong> la page ne recharge pas les données en continu. Rechargez-la, ou revenez dessus après plus d'une heure, pour avoir les derniers chiffres.</li>
+      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme toutes les 5 à 10 minutes environ et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
     </ul>
     <h3>Code source</h3>
     <p>Tout est public : <a href="https://github.com/qgiraux/paris-metro-rer-stats" target="_blank" rel="noopener">github.com/qgiraux/paris-metro-rer-stats</a>.</p>
@@ -162,6 +174,11 @@ const LABELS = {
   rer:   ["À l'heure (<5 min)", "5–10 min de retard", "10–15 min de retard", "15+ min de retard", "Supprimé"],
   metro: ["Écart <5 min", "Écart 5–10 min", "Écart 10–15 min", "Écart 15+ min", "Supprimé"],
 };
+const MBUCKETS = ["ok", "1to3", "3to5", "ge5"];
+const MLABELS = ["Conforme au prévu (≤ +1 min)", "1 à 3 min de plus que prévu", "3 à 5 min de plus", "5 min de plus ou davantage"];
+const MSHORT = ["Conforme", "+1–3", "+3–5", "+5"];
+const PERIODS = { avant_hpm: "Avant 7h30", hpm: "Pointe du matin (7h30–9h30)", creuse: "Heures creuses (9h30–16h30)", hps: "Pointe du soir (16h30–19h30)", soir: "Soirée (après 19h30)" };
+const OPEN = new Set(); // expanded rows survive a re-render
 const SHORT = {
   rer:   ["À l'heure", "5–10", "10–15", "15+", "Supprimé"],
   metro: ["<5 min", "5–10", "10–15", "15+", "Supprimé"],
@@ -186,7 +203,8 @@ const $ = id => document.getElementById(id);
 const fromIn = $("from"), toIn = $("to");
 
 function legend(el, kind) {
-  el.innerHTML = LABELS[kind].map((l, i) => `<span><i style="background:var(${COLORS[i]})"></i>${l}</span>`).join("");
+  const labels = kind === "metro" ? MLABELS : LABELS[kind];
+  el.innerHTML = labels.map((l, i) => `<span><i style="background:var(${COLORS[i]})"></i>${l}</span>`).join("");
 }
 
 function isoMinus(iso, days) {
@@ -236,28 +254,67 @@ function disHtml(ids) {
   return `<details class="dis"><summary>${label}</summary><ul>${items}</ul></details>`;
 }
 
-function rowHtml(id, totals, dis) {
-  const L = DATA.lines[id], kind = L.kind, t = totals[id];
-  const n = t ? BUCKETS.reduce((s, b) => s + t[b], 0) : 0;
+function bar(counts, colors, labels) {
+  const n = counts.reduce((a, b) => a + b, 0);
+  return { n, pct: counts.map(c => n ? 100 * c / n : 0),
+    html: counts.map((c, i) => `<span style="width:${n ? 100 * c / n : 0}%;background:var(${colors[i]})" title="${labels[i]} : ${(n ? 100 * c / n : 0).toFixed(1)} %"></span>`).join("") };
+}
+const pctFr = p => p.toFixed(1).replace(".", ",") + " %";
+const plural = (n, w) => `${n.toLocaleString("fr-FR")} ${w}${n > 1 ? "s" : ""}`;
+
+function subList(title, id, items, colors, labels, firstLabel, unit) {
+  // items: [[name, counts]]
+  if (!items.length) return "";
+  const rows = items.map(([name, counts]) => {
+    const b = bar(counts, colors, labels);
+    return `<div class="nm">${esc(name)}</div><div class="bar">${b.html}</div><div class="pc">${firstLabel} ${pctFr(b.pct[0])} · ${plural(b.n, unit)}</div>`;
+  }).join("");
+  return `<details class="more" data-exp="${id}"${OPEN.has(id) ? " open" : ""}><summary>${title}</summary><div class="subs">${rows}</div></details>`;
+}
+
+function rowHtml(id, T) {
+  const L = DATA.lines[id], kind = L.kind;
   const fav = FAVS.has(id);
   const star = `<button class="fav" data-fav="${id}" aria-pressed="${fav}" aria-label="${fav ? "Retirer" : "Ajouter"} ${L.name} ${fav ? "des" : "aux"} favoris">${fav ? "★" : "☆"}</button>`;
   const badge = `<div class="badge" style="background:${L.color}">${L.name}</div>`;
-  const extra = disHtml(dis && dis[id]);
-  if (!n) return `<div class="row">${badge}<div class="empty">Pas de données</div>${star}${extra}</div>`;
-  const pct = BUCKETS.map(b => 100 * t[b] / n);
-  const bar = pct.map((p, i) => `<span style="width:${p}%;background:var(${COLORS[i]})" title="${LABELS[kind][i]} : ${p.toFixed(1)} %"></span>`).join("");
-  const nums = pct.map((p, i) => (i === 4 && kind === "metro" && !t.cancelled) ? "" :
-    `<span>${SHORT[kind][i]} <b>${p.toFixed(1).replace(".", ",")} %</b></span>`).join("");
-  const unit = kind === "rer" ? "arrêts" : "écarts";
-  return `<div class="row">${badge}<div><div class="bar">${bar}</div><div class="nums">${nums}<span>· ${n.toLocaleString("fr-FR")} ${unit}</span></div></div>${star}${extra}</div>`;
+  const extra = disHtml(T.dis[id]);
+  let counts, colors, labels, short, unit, more = "";
+  if (kind === "rer") {
+    const t = T.lines[id]; counts = t ? BUCKETS.map(b => t[b]) : [];
+    colors = COLORS; labels = LABELS.rer; short = SHORT.rer; unit = "arrêt";
+    const br = Object.entries(T.branches[id] || {}).sort((a, b) => a[0].startsWith("Tronc commun") - b[0].startsWith("Tronc commun") || a[0].localeCompare(b[0], "fr"));
+    more = subList("Détail par branche", id + ":br", br, COLORS, LABELS.rer, "À l'heure", "arrêt");
+  } else {
+    const t = T.metro[id]; counts = t ? t.all : [];
+    colors = COLORS.slice(0, 4); labels = MLABELS; short = MSHORT; unit = "écart";
+    if (t) more = subList("Détail par période", id + ":p", Object.keys(PERIODS).filter(p => t.periods[p]).map(p => [PERIODS[p], t.periods[p]]), colors, MLABELS, "Conforme", "écart");
+  }
+  const b = bar(counts, colors, labels);
+  if (!b.n) return `<div class="row">${badge}<div class="empty">Pas de données</div>${star}${extra}</div>`;
+  const nums = b.pct.map((p, i) => (i === 4 && !counts[4]) ? "" : `<span>${short[i]} <b>${pctFr(p)}</b></span>`).join("");
+  return `<div class="row">${badge}<div><div class="bar">${b.html}</div><div class="nums">${nums}<span>· ${plural(b.n, unit)}</span></div></div>${star}${more}${extra}</div>`;
 }
 
 function render() {
   if (!DATA) return;
   const keep = DATES.filter(d => (!RANGE.from || d >= RANGE.from) && (!RANGE.to || d <= RANGE.to));
-  const totals = {}; const polls = { ok: 0, failed: 0 }; const dis = {};
+  const totals = {}; const polls = { ok: 0, failed: 0 }; const dis = {}; const branches = {}; const metro = {};
+  let metroSince = null, branchSince = null;
   for (const d of keep) {
     const day = DATA.days[d];
+    if (day.branches) branchSince ||= d;
+    for (const [line, brs] of Object.entries(day.branches || {})) for (const [name, c] of Object.entries(brs)) {
+      const t = (branches[line] ||= {})[name] ||= [0, 0, 0, 0, 0];
+      c.forEach((v, i) => t[i] += v);
+    }
+    for (const [line, per] of Object.entries(day.metro_ex || {})) {
+      metroSince ||= d;
+      const m = metro[line] ||= { all: [0, 0, 0, 0], periods: {} };
+      for (const [p, c] of Object.entries(per)) {
+        const pp = m.periods[p] ||= [0, 0, 0, 0];
+        c.forEach((v, i) => { pp[i] += v; m.all[i] += v; });
+      }
+    }
     for (const did of day.disruptions || []) for (const l of (DATA.disruptions?.[did]?.lines || [])) {
       const s = dis[l] ||= []; if (!s.includes(did)) s.push(did);
     }
@@ -274,9 +331,15 @@ function render() {
   const ids = Object.keys(DATA.lines).sort((a, b) => (DATA.lines[a].order ?? 0) - (DATA.lines[b].order ?? 0));
   const favIds = ids.filter(id => FAVS.has(id));
   $("fav-section").hidden = !favIds.length;
-  $("fav").innerHTML = favIds.map(id => rowHtml(id, totals, dis)).join("");
+  const T = { lines: totals, dis, branches, metro };
+  $("rer-since").textContent = branchSince && branchSince > keep[0] ? `Détail par branche disponible depuis le ${frDate(branchSince)} : il ne compte pas les jours précédents.` : "";
+  const firstEver = DATES.find(d => DATA.days[d].metro_ex);
+  $("metro-since").textContent = !firstEver ? "La comparaison à l'offre prévue démarre : premiers chiffres dans quelques heures."
+    : !metroSince ? `Pas de comparaison à l'offre prévue sur cette période : elle est disponible depuis le ${frDate(firstEver)}.`
+    : metroSince > keep[0] ? `Comparaison à l'offre prévue disponible depuis le ${frDate(metroSince)} : les jours précédents ne sont pas comptés.` : "";
+  $("fav").innerHTML = favIds.map(id => rowHtml(id, T)).join("");
   for (const kind of ["rer", "metro"]) {
-    $(kind).innerHTML = ids.filter(id => DATA.lines[id].kind === kind && !FAVS.has(id)).map(id => rowHtml(id, totals, dis)).join("")
+    $(kind).innerHTML = ids.filter(id => DATA.lines[id].kind === kind && !FAVS.has(id)).map(id => rowHtml(id, T)).join("")
       || `<p class="empty">Toutes les lignes sont dans vos favoris.</p>`;
   }
   const tot = polls.ok + polls.failed;
@@ -302,6 +365,10 @@ document.addEventListener("click", e => {
   const o = e.target.closest("[data-open]");
   if (o) $(o.dataset.open).showModal();
 });
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches || !d.matches("details.more")) return;
+  d.open ? OPEN.add(d.dataset.exp) : OPEN.delete(d.dataset.exp);
+}, true);
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
 
 legend($("legend-rer"), "rer");

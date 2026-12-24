@@ -1,0 +1,171 @@
+{
+  "_comment": "RER branches, by the termini (GTFS stop names) closest to each station on the trains serving it. Termini on the common section (La Défense, Châtelet...) are left out. '_trunk' names the common section. '_force' sets the branch of a station by name (junction sections, Paris).",
+  "C01742": {
+    "_trunk": "Tronc commun (Nanterre – Vincennes)",
+    "ouest": {
+      "Saint-Germain-en-Laye": [
+        "Saint-Germain-en-Laye",
+        "Le Vésinet - Le Pecq",
+        "Rueil-Malmaison"
+      ],
+      "Cergy le Haut": [
+        "Cergy le Haut"
+      ],
+      "Poissy": [
+        "Poissy"
+      ]
+    },
+    "est": {
+      "Boissy-Saint-Léger": [
+        "Boissy-Saint-Léger"
+      ],
+      "Marne-la-Vallée Chessy": [
+        "Marne-la-Vallée - Chessy",
+        "Torcy"
+      ]
+    }
+  },
+  "C01743": {
+    "_trunk": "Tronc commun (Aulnay – Bourg-la-Reine)",
+    "nord": {
+      "Aéroport CDG": [
+        "Aéroport Charles de Gaulle 2 (Terminal 2)",
+        "Aéroport CDG 1 (Terminal 3) - RER"
+      ],
+      "Mitry - Claye": [
+        "Mitry - Claye"
+      ]
+    },
+    "sud": {
+      "Robinson": [
+        "Robinson"
+      ],
+      "Saint-Rémy-lès-Chevreuse": [
+        "Saint-Rémy-lès-Chevreuse",
+        "Orsay - Ville",
+        "Massy - Palaiseau",
+        "Antony",
+        "Le Guichet",
+        "Fontaine Michalon",
+        "La Croix de Berny"
+      ]
+    }
+  },
+  "C01727": {
+    "_trunk": "Tronc commun (Paris)",
+    "ouest": {
+      "Pontoise / Montigny-Beauchamp": [
+        "Pontoise",
+        "Montigny - Beauchamp"
+      ],
+      "Versailles Château Rive Gauche": [
+        "Versailles Château Rive Gauche"
+      ],
+      "Saint-Quentin-en-Yvelines": [
+        "Saint-Quentin en Yvelines - Montigny-le-Bretonneux",
+        "Chaville - Vélizy"
+      ]
+    },
+    "est": {
+      "Massy-Palaiseau / Orly": [
+        "Massy - Palaiseau",
+        "Pont de Rungis Aéroport d'Orly"
+      ],
+      "Dourdan": [
+        "Dourdan",
+        "Dourdan la Forêt"
+      ],
+      "Saint-Martin-d'Étampes": [
+        "Saint-Martin d'Étampes"
+      ],
+      "Juvisy / Brétigny": [
+        "Juvisy",
+        "Brétigny"
+      ]
+    },
+    "_force": {
+      "Bibliothèque François Mitterrand": "Tronc commun (Paris)",
+      "Gare d'Austerlitz": "Tronc commun (Paris)",
+      "Ivry-sur-Seine": "Ivry – Choisy",
+      "Vitry-sur-Seine": "Ivry – Choisy",
+      "Les Ardoines": "Ivry – Choisy",
+      "Choisy-le-Roi": "Ivry – Choisy",
+      "Villeneuve-le-Roi": "Juvisy – Brétigny",
+      "Ablon": "Juvisy – Brétigny",
+      "Athis-Mons": "Juvisy – Brétigny",
+      "Juvisy": "Juvisy – Brétigny",
+      "Savigny-sur-Orge": "Juvisy – Brétigny",
+      "Épinay-sur-Orge": "Juvisy – Brétigny",
+      "Sainte-Geneviève-des-Bois": "Juvisy – Brétigny",
+      "Saint-Michel-sur-Orge": "Juvisy – Brétigny",
+      "Brétigny": "Juvisy – Brétigny",
+      "Javel": "Issy – Viroflay",
+      "Pont du Garigliano - Hôpital Européen G. Pompidou": "Issy – Viroflay",
+      "Issy - Val de Seine": "Issy – Viroflay",
+      "Issy": "Issy – Viroflay",
+      "Meudon Val Fleury": "Issy – Viroflay",
+      "Chaville - Vélizy": "Issy – Viroflay",
+      "Viroflay Rive Gauche": "Issy – Viroflay"
+    }
+  },
+  "C01728": {
+    "_trunk": "Tronc commun (Paris – Villeneuve-Saint-Georges)",
+    "nord": {
+      "Nord (Creil / Orry-la-Ville)": [
+        "Creil",
+        "Orry-la-Ville - Coye",
+        "Goussainville",
+        "Villiers-le-Bel - Gonesse - Arnouville"
+      ]
+    },
+    "sud": {
+      "Corbeil-Essonnes": [
+        "Corbeil-Essonnes",
+        "Juvisy"
+      ],
+      "Melun": [
+        "Melun",
+        "Combs-la-Ville - Quincy"
+      ],
+      "Malesherbes": [
+        "Malesherbes"
+      ]
+    },
+    "_force": {
+      "Gare de Lyon": "Tronc commun (Paris – Villeneuve-Saint-Georges)",
+      "Châtelet - Les Halles": "Tronc commun (Paris – Villeneuve-Saint-Georges)",
+      "Gare du Nord": "Tronc commun (Paris – Villeneuve-Saint-Georges)",
+      "Maisons-Alfort - Alfortville": "Tronc commun (Paris – Villeneuve-Saint-Georges)",
+      "Le Vert de Maisons": "Tronc commun (Paris – Villeneuve-Saint-Georges)",
+      "Villeneuve-Saint-Georges": "Tronc commun (Paris – Villeneuve-Saint-Georges)"
+    }
+  },
+  "C01729": {
+    "_trunk": "Tronc commun (Paris – Noisy-le-Sec)",
+    "ouest": {
+      "Ouest (La Défense / Nanterre)": [
+        "Nanterre-La-Folie"
+      ]
+    },
+    "est": {
+      "Chelles - Gournay": [
+        "Chelles - Gournay"
+      ],
+      "Tournan": [
+        "Tournan"
+      ],
+      "Villiers-sur-Marne": [
+        "Villiers-sur-Marne - Le Plessis-Trévise"
+      ]
+    },
+    "_force": {
+      "Haussmann Saint-Lazare": "Tronc commun (Paris – Noisy-le-Sec)",
+      "Magenta": "Tronc commun (Paris – Noisy-le-Sec)",
+      "Gare de l'Est": "Tronc commun (Paris – Noisy-le-Sec)",
+      "Rosa Parks": "Tronc commun (Paris – Noisy-le-Sec)",
+      "Pantin": "Tronc commun (Paris – Noisy-le-Sec)",
+      "Noisy-le-Sec": "Tronc commun (Paris – Noisy-le-Sec)",
+      "Vaires - Torcy": "Chelles - Gournay"
+    }
+  }
+}
