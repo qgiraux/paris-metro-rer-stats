@@ -5,113 +5,111 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Métro & RER de Paris : les stats</title>
 <meta name="description" content="Statistiques indépendantes du métro et du RER parisiens : retards et suppressions pour le RER, écarts entre trains pour le métro. Calculées à partir des données temps réel d'Île-de-France Mobilités.">
-<meta name="theme-color" content="#1b1b1b">
+<meta name="theme-color" content="#1f3fae">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Overpass:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Schibsted+Grotesk:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-  /* Line-map vernacular: white stock, black ink, rails and stations; colour only for lines and delays. */
+  /* A commuter's notebook: Seyès paper, ballpoint blue, highlighters, pencil hatching. Personal, not institutional. */
   :root {
     color-scheme: light dark;
-    --paper: #fff; --ink: #1b1b1b; --muted: #5d6166; --rule: #d6d8db; --rail: #9aa0a6;
-    --b0: #1f8f5b; --b1: #f0b429; --b2: #e2702b; --b3: #c5302f; --b4: #1b1b1b; --star: #e2702b;
-    --disp: "Big Shoulders Display", "Arial Narrow", sans-serif;
-    --text: "Overpass", system-ui, sans-serif;
+    --paper: #fdfdfb; --ink: #23262c; --muted: #5a6170; --pen: #1f3fae; --hl: #ffe45c;
+    --fine: #e3e8f4; --strong: #c9d2ec; --margin: #e58b93;
+    --b0: #1f3fae; --b1: #f4c20d; --b2: #ef8a22; --b3: #d73a3a; --b4: #23262c; --star: #ef8a22;
+    --font: "Schibsted Grotesk", system-ui, sans-serif; --hand: "Caveat", "Segoe Print", cursive;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --paper: #15181b; --ink: #eceef0; --muted: #a2a8ae; --rule: #30353a; --rail: #6b7278; --b4: #eceef0; }
+    :root { --paper: #191c22; --ink: #e8ebf2; --muted: #a3aab8; --pen: #8ea8ff; --hl: #6b5a12;
+      --fine: #232833; --strong: #2e3542; --margin: #7d3b42; --b0: #7f9cff; --b4: #e8ebf2; }
   }
-  :root[data-theme=light] { color-scheme: light; --paper: #fff; --ink: #1b1b1b; --muted: #5d6166; --rule: #d6d8db; --rail: #9aa0a6; --b4: #1b1b1b; }
-  :root[data-theme=dark] { color-scheme: dark; --paper: #15181b; --ink: #eceef0; --muted: #a2a8ae; --rule: #30353a; --rail: #6b7278; --b4: #eceef0; }
+  :root[data-theme=light] { color-scheme: light; --paper: #fdfdfb; --ink: #23262c; --muted: #5a6170; --pen: #1f3fae; --hl: #ffe45c; --fine: #e3e8f4; --strong: #c9d2ec; --margin: #e58b93; --b0: #1f3fae; --b4: #23262c; }
+  :root[data-theme=dark] { color-scheme: dark; --paper: #191c22; --ink: #e8ebf2; --muted: #a3aab8; --pen: #8ea8ff; --hl: #6b5a12; --fine: #232833; --strong: #2e3542; --margin: #7d3b42; --b0: #7f9cff; --b4: #e8ebf2; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   * { box-sizing: border-box; min-width: 0; }
-  body { margin: 0; font: 16px/1.5 var(--text); background: var(--paper); color: var(--ink); overflow-x: clip; }
-  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 48px; }
+  body {
+    margin: 0; font: 16px/1.5 var(--font); color: var(--ink); overflow-x: clip;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(90deg, var(--strong) 1px, transparent 1px),
+      linear-gradient(var(--strong) 1px, transparent 1px),
+      linear-gradient(var(--fine) 1px, transparent 1px);
+    background-size: 32px 32px, 32px 32px, 8px 8px;
+  }
+  main { position: relative; max-width: 760px; margin: 0 auto; padding: 30px 18px 48px 34px; background: color-mix(in srgb, var(--paper) 55%, transparent); }
+  main::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 2px; background: var(--margin); }
   button { font: inherit; color: inherit; cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--b1); outline-offset: 2px; }
-  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+  a { color: var(--pen); }
 
-  /* Title block */
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-  h1 { font: 800 clamp(40px, 11vw, 60px)/.95 var(--disp); margin: 0; letter-spacing: .005em; }
-  h1 span { display: block; font-weight: 700; color: var(--muted); }
-  .sub { margin: 14px 0 4px; max-width: 34em; }
+  h1 { font: 800 clamp(34px, 9vw, 50px)/1.02 var(--font); margin: 0; letter-spacing: -.02em; }
+  h1 span { display: block; font: 600 clamp(30px, 8vw, 42px)/1.1 var(--hand); color: var(--pen); letter-spacing: 0; transform: rotate(-2deg); transform-origin: left; margin-top: 2px; }
+  .sub { margin: 14px 0 4px; max-width: 36em; }
   .status { font-size: .88rem; color: var(--muted); margin: 0; }
   .status b { color: var(--ink); }
   .status .warn { color: var(--b3); font-weight: 700; }
-  .btn { flex: none; border: 2px solid var(--ink); background: none; padding: 7px 14px; border-radius: 999px; font-weight: 700; white-space: nowrap; min-height: 44px; }
-  .btn:hover { background: var(--ink); color: var(--paper); }
+  .btn { flex: none; border: 2px solid var(--pen); color: var(--pen); background: var(--paper); padding: 7px 14px; border-radius: 6px; font-weight: 700; min-height: 44px; }
+  .btn:hover { background: var(--pen); color: var(--paper); }
 
-  /* Period selector drawn as a line with four stations */
-  .periods { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 30px 0 6px; }
-  .periods::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 12px; height: 6px; background: var(--ink); border-radius: 3px; }
-  .periods button { position: relative; background: none; border: 0; padding: 38px 2px 4px; font-weight: 700; min-height: 44px; }
-  .periods button::before { content: ""; position: absolute; left: 50%; top: 4px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--paper); border: 5px solid var(--ink); }
-  .periods button[aria-pressed="true"]::before { background: var(--ink); }
-  .periods button[aria-pressed="true"] { text-decoration: underline 3px; text-underline-offset: 5px; }
-  .periods button[aria-pressed="false"] { color: var(--muted); }
-  .dates { display: flex; gap: 8px 12px; align-items: center; justify-content: center; flex-wrap: wrap; color: var(--muted); font-size: .92rem; margin-top: 6px; }
-  .dates input { font: 16px var(--text); color: var(--ink); background: var(--paper); border: 2px solid var(--rule); border-radius: 6px; padding: 6px 8px; min-height: 44px; }
-  #range { text-align: center; }
+  /* Period: the chosen one is circled in pen */
+  .periods { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 26px 0 8px; }
+  .periods button { position: relative; background: none; border: 0; padding: 8px 6px; font-weight: 700; min-height: 44px; color: var(--muted); }
+  .periods button[aria-pressed="true"] { color: var(--pen); }
+  .periods button[aria-pressed="true"]::after { content: ""; position: absolute; inset: 2px -8px; border: 2.5px solid var(--pen); border-radius: 50% 45% 55% 48%; transform: rotate(-4deg); pointer-events: none; }
+  .dates { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: .92rem; }
+  .dates input { font: 16px var(--font); color: var(--ink); background: var(--paper); border: 0; border-bottom: 2px solid var(--pen); border-radius: 0; padding: 6px 2px; min-height: 44px; }
+  #range { margin-top: 6px; }
 
-  /* Sections */
-  h2 { font: 800 40px/1 var(--disp); margin: 44px 0 6px; padding-top: 14px; border-top: 6px solid var(--ink); }
-  h2 small { display: block; font: 700 22px/1.15 var(--disp); color: var(--muted); margin-top: 4px; }
+  h2 { font: 800 30px/1.1 var(--font); margin: 42px 0 4px; letter-spacing: -.01em; }
+  h2 .hl { background: linear-gradient(transparent 52%, var(--hl) 52%, var(--hl) 88%, transparent 88%); padding: 0 4px; margin-left: -4px; }
+  h2 small { display: block; font: 600 25px/1.1 var(--hand); color: var(--pen); margin-top: 2px; }
   .note { color: var(--muted); font-size: .92rem; margin: 6px 0 10px; max-width: 40em; }
   .note:empty { display: none; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .85rem; color: var(--muted); margin: 10px 0 6px; }
-  .legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: 0; }
+  .legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; }
 
-  /* One line = one timetable row, separated by rules */
-  .row { display: grid; grid-template-columns: 56px minmax(0, 1fr) 40px; gap: 4px 14px; align-items: start; padding: 16px 0; border-bottom: 1px solid var(--rule); }
-  .badge { display: grid; place-items: center; width: 48px; height: 48px; color: #fff; font: 800 26px/1 var(--disp); }
-  .badge.rer { border-radius: 9px; }
-  .badge.metro { border-radius: 50%; }
-  .badge.small { font-size: 19px; }
+  .row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 40px; gap: 4px 14px; align-items: start; padding: 16px 0; border-bottom: 2px dashed var(--strong); }
+  .badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; font: 800 21px/1 var(--font); }
+  .badge.small { font-size: 15px; }
   .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-  .head .big { font: 800 34px/1 var(--disp); font-variant-numeric: tabular-nums; }
+  .head .big { font: 800 30px/1 var(--font); color: var(--pen); letter-spacing: -.02em; }
   .head .lbl { color: var(--muted); font-size: .9rem; }
-  .bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--rule); }
+  .bar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--strong); }
   .bar span { display: block; height: 100%; }
-  .bar .x, .legend .x { background: repeating-linear-gradient(135deg, var(--b4) 0 2px, transparent 2px 5px) !important; }
-  .nums { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .84rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .bar .x, .legend .x { background: repeating-linear-gradient(120deg, var(--b4) 0 1.5px, transparent 1.5px 4.5px) !important; }
+  .nums { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .84rem; color: var(--muted); margin-top: 6px; }
   .nums b { color: var(--ink); }
-  .empty { color: var(--muted); padding-top: 12px; }
-  .fav { border: 0; background: none; font-size: 1.5rem; line-height: 1; width: 44px; height: 44px; color: var(--rail); }
+  .empty { color: var(--muted); padding-top: 10px; }
+  .fav { border: 0; background: none; font-size: 1.5rem; line-height: 1; width: 44px; height: 44px; color: var(--strong); }
   .fav[aria-pressed="true"] { color: var(--star); }
 
-  /* Expandable detail */
-  .more, .dis { grid-column: 2 / -1; font-size: .9rem; margin-top: 4px; }
-  .more summary, .dis summary { cursor: pointer; list-style: none; font-weight: 700; padding: 8px 0; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+  .more, .dis { grid-column: 2 / -1; font-size: .92rem; margin-top: 2px; }
+  .more summary, .dis summary { cursor: pointer; list-style: none; font-weight: 700; color: var(--pen); padding: 8px 0; min-height: 44px; display: flex; align-items: center; gap: 6px; }
   .more summary::-webkit-details-marker, .dis summary::-webkit-details-marker { display: none; }
-  .more summary::before, .dis summary::before { content: "+"; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 50%; font-size: 15px; line-height: 1; }
-  .more[open] summary::before, .dis[open] summary::before { content: "−"; }
+  .more summary::before, .dis summary::before { content: "▸"; width: 1em; }
+  .more[open] summary::before, .dis[open] summary::before { content: "▾"; }
   .dis summary { color: var(--muted); font-weight: 400; }
 
-  /* Branches: a fork hanging off the line, like a line map */
-  .subs { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 6px 0 4px; padding-left: 30px; }
-  .subs::before { content: ""; position: absolute; left: 10px; top: 10px; bottom: 30px; width: 5px; border-radius: 3px; background: var(--lc, var(--ink)); }
-  .subs .it { position: relative; }
-  .subs .it::after { content: ""; position: absolute; left: -26px; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--paper); border: 4px solid var(--lc, var(--ink)); }
+  .subs { display: grid; gap: 12px; margin: 4px 0 4px 6px; padding-left: 14px; border-left: 2px solid var(--pen); }
   .subs .nm { font-weight: 700; line-height: 1.25; }
   .subs .bar { height: 8px; margin: 5px 0 3px; }
-  .subs .pc { font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .subs .pc { font-size: .82rem; color: var(--muted); }
 
   .dis ul { margin: 4px 0 2px; padding-left: 0; list-style: none; }
-  .dis li { margin-bottom: 12px; padding-left: 12px; border-left: 3px solid var(--rule); }
+  .dis li { margin-bottom: 12px; padding-left: 12px; border-left: 2px solid var(--strong); }
   .dis .when { color: var(--muted); font-size: .85rem; }
   .dis .msg { color: var(--muted); white-space: pre-line; margin-top: 2px; }
-  .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 0 7px; border-radius: 4px; border: 1.5px solid currentColor; margin-right: 6px; }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 0 6px; border-radius: 3px; background: var(--hl); color: #23262c; margin-right: 6px; }
 
-  footer { margin-top: 48px; padding-top: 14px; border-top: 6px solid var(--ink); color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  dialog { border: 0; border-top: 8px solid var(--ink); border-radius: 0; padding: 0; max-width: 640px; width: calc(100% - 24px); background: var(--paper); color: var(--ink); }
-  dialog::backdrop { background: rgba(0, 0, 0, .5); }
+  footer { margin-top: 48px; padding-top: 14px; border-top: 4px double var(--strong); color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  dialog { border: 2px solid var(--pen); border-radius: 8px; padding: 0; max-width: 640px; width: calc(100% - 24px); background: var(--paper); color: var(--ink); }
+  dialog::backdrop { background: rgba(20, 24, 40, .5); }
   dialog .in { padding: 22px 22px 8px; max-height: 78vh; overflow: auto; }
-  dialog h2 { margin: 0 0 8px; padding: 0; border: 0; font-size: 34px; }
-  dialog h3 { font: 800 22px/1.1 var(--disp); margin: 20px 0 4px; }
+  dialog h2 { margin: 0 0 8px; font-size: 28px; }
+  dialog h3 { font: 600 24px/1.1 var(--hand); color: var(--pen); margin: 18px 0 2px; }
   dialog p, dialog li { font-size: .95rem; }
   dialog .close { display: flex; justify-content: flex-end; padding: 8px 18px 18px; }
 </style>
@@ -138,17 +136,17 @@
   <p class="note" id="range"></p>
 
   <section id="fav-section" hidden>
-    <h2>Favoris</h2>
+    <h2><span class="hl">Favoris</span></h2>
     <div id="fav"></div>
   </section>
 
-  <h2>RER <small>Retard par rapport à l'horaire</small></h2>
+  <h2><span class="hl">RER</span> <small>retard par rapport à l'horaire</small></h2>
   <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard. Touchez « Détail par branche » sous une ligne pour la voir branche par branche.</p>
   <p class="note" id="rer-since"></p>
   <div class="legend" id="legend-rer"></div>
   <div id="rer"></div>
 
-  <h2>Métro <small>Attente par rapport à l'offre prévue</small></h2>
+  <h2><span class="hl">Métro</span> <small>attente par rapport à l'offre prévue</small></h2>
   <p class="note">Le métro fonctionne à la fréquence, pas à l'horaire. Pour chaque station, on compare l'écart entre deux rames à l'intervalle prévu à ce moment-là (horaire théorique IDFM) : « conforme » = au plus 1 minute de plus que prévu.</p>
   <p class="note" id="metro-since"></p>
   <div class="legend" id="legend-metro"></div>
@@ -316,7 +314,7 @@ function rowHtml(id, T) {
   const fav = FAVS.has(id);
   const star = `<button class="fav" data-fav="${id}" aria-pressed="${fav}" aria-label="${fav ? "Retirer" : "Ajouter"} ${L.name} ${fav ? "des" : "aux"} favoris">${fav ? "★" : "☆"}</button>`;
   const short = kind === "rer" ? L.name.replace("RER ", "") : L.name.replace(/^M/, "");
-  const badge = `<div class="badge ${kind}${short.length > 2 ? " small" : ""}" style="background:${L.color}" role="img" aria-label="${L.name}">${short}</div>`;
+  const badge = `<div class="badge${short.length > 2 ? " small" : ""}" style="background:${L.color}" role="img" aria-label="${L.name}">${short}</div>`;
   const extra = disHtml(T.dis[id]);
   let counts, colors, labels, shortL, unit, firstL, more = "";
   if (kind === "rer") {
