@@ -5,92 +5,129 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Métro & RER de Paris : les stats</title>
 <meta name="description" content="Statistiques indépendantes du métro et du RER parisiens : retards et suppressions pour le RER, écarts entre trains pour le métro. Calculées à partir des données temps réel d'Île-de-France Mobilités.">
-<meta name="theme-color" content="#1C2B39">
+<meta name="theme-color" content="#1f3fae">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Schibsted+Grotesk:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
+  /* A commuter's notebook: Seyès paper, ballpoint blue, highlighters, pencil hatching. Personal, not institutional. */
   :root {
-    --bg: #f7f7f5; --card: #fff; --text: #1c1c1c; --muted: #6b6b6b; --line: #e4e4e0; --accent: #1C2B39;
-    --b0: #2e9e6b; --b1: #e8b931; --b2: #e8812f; --b3: #d23c3c; --b4: #555; --star: #e8b931;
+    color-scheme: light dark;
+    --paper: #fdfdfb; --ink: #23262c; --muted: #5a6170; --pen: #1f3fae; --hl: #ffe45c;
+    --fine: #e3e8f4; --strong: #c9d2ec; --margin: #e58b93;
+    --b0: #1f3fae; --b1: #f4c20d; --b2: #ef8a22; --b3: #d73a3a; --b4: #23262c; --star: #ef8a22;
+    --font: "Schibsted Grotesk", system-ui, sans-serif; --hand: "Caveat", "Segoe Print", cursive;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #141414; --card: #1e1e1e; --text: #eee; --muted: #9a9a9a; --line: #333; --b4: #999; --accent: #eee; }
+    :root { --paper: #191c22; --ink: #e8ebf2; --muted: #a3aab8; --pen: #8ea8ff; --hl: #6b5a12;
+      --fine: #232833; --strong: #2e3542; --margin: #7d3b42; --b0: #7f9cff; --b4: #e8ebf2; }
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); }
-  main { max-width: 820px; margin: 0 auto; padding: 20px 16px 40px; }
-  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  h1 { font-size: 1.45rem; margin: 0 0 4px; }
-  h2 { font-size: 1.05rem; margin: 26px 0 4px; }
-  .status { font-size: .85rem; margin: -6px 0 0; color: var(--muted); }
-  header h1 { margin-top: 4px; }
-  .status b { color: var(--text); font-weight: 600; }
-  .status .warn { color: var(--b3); }
-  .sub, .note { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
+  :root[data-theme=light] { color-scheme: light; --paper: #fdfdfb; --ink: #23262c; --muted: #5a6170; --pen: #1f3fae; --hl: #ffe45c; --fine: #e3e8f4; --strong: #c9d2ec; --margin: #e58b93; --b0: #1f3fae; --b4: #23262c; }
+  :root[data-theme=dark] { color-scheme: dark; --paper: #191c22; --ink: #e8ebf2; --muted: #a3aab8; --pen: #8ea8ff; --hl: #6b5a12; --fine: #232833; --strong: #2e3542; --margin: #7d3b42; --b0: #7f9cff; --b4: #e8ebf2; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0; font: 16px/1.5 var(--font); color: var(--ink); overflow-x: clip;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(90deg, var(--strong) 1px, transparent 1px),
+      linear-gradient(var(--strong) 1px, transparent 1px),
+      linear-gradient(var(--fine) 1px, transparent 1px);
+    background-size: 32px 32px, 32px 32px, 8px 8px;
+  }
+  main { position: relative; max-width: 760px; margin: 0 auto; padding: 30px 18px 48px 34px; background: color-mix(in srgb, var(--paper) 55%, transparent); }
+  main::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 2px; background: var(--margin); }
   button { font: inherit; color: inherit; cursor: pointer; }
-  .pill { border: 1px solid var(--line); background: var(--card); padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
-  .pill[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-  .periods { display: flex; gap: 6px; margin: 16px 0 8px; flex-wrap: wrap; }
-  .dates { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: .9rem; color: var(--muted); }
-  .dates input { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .82rem; color: var(--muted); margin: 6px 0 10px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-  .row { display: grid; grid-template-columns: 64px 1fr 32px; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px 10px 12px; margin-bottom: 6px; }
-  .badge { font-weight: 700; font-size: .85rem; padding: 3px 0; border-radius: 6px; text-align: center; color: #fff; }
-  .bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--line); }
+  :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+  a { color: var(--pen); }
+
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  h1 { font: 800 clamp(34px, 9vw, 50px)/1.02 var(--font); margin: 0; letter-spacing: -.02em; }
+  h1 span { display: block; font: 600 clamp(30px, 8vw, 42px)/1.1 var(--hand); color: var(--pen); letter-spacing: 0; transform: rotate(-2deg); transform-origin: left; margin-top: 2px; }
+  .sub { margin: 14px 0 4px; max-width: 36em; }
+  .status { font-size: .88rem; color: var(--muted); margin: 0; }
+  .status b { color: var(--ink); }
+  .status .warn { color: var(--b3); font-weight: 700; }
+  .btn { flex: none; border: 2px solid var(--pen); color: var(--pen); background: var(--paper); padding: 7px 14px; border-radius: 6px; font-weight: 700; min-height: 44px; }
+  .btn:hover { background: var(--pen); color: var(--paper); }
+
+  /* Period: the chosen one is circled in pen */
+  .periods { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 26px 0 8px; }
+  .periods button { position: relative; background: none; border: 0; padding: 8px 6px; font-weight: 700; min-height: 44px; color: var(--muted); }
+  .periods button[aria-pressed="true"] { color: var(--pen); }
+  .periods button[aria-pressed="true"]::after { content: ""; position: absolute; inset: 2px -8px; border: 2.5px solid var(--pen); border-radius: 50% 45% 55% 48%; transform: rotate(-4deg); pointer-events: none; }
+  .dates { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: .92rem; }
+  .dates input { font: 16px var(--font); color: var(--ink); background: var(--paper); border: 0; border-bottom: 2px solid var(--pen); border-radius: 0; padding: 6px 2px; min-height: 44px; }
+  #range { margin-top: 6px; }
+
+  h2 { font: 800 30px/1.1 var(--font); margin: 42px 0 4px; letter-spacing: -.01em; }
+  h2 .hl { background: linear-gradient(transparent 52%, var(--hl) 52%, var(--hl) 88%, transparent 88%); padding: 0 4px; margin-left: -4px; }
+  h2 small { display: block; font: 600 25px/1.1 var(--hand); color: var(--pen); margin-top: 2px; }
+  .note { color: var(--muted); font-size: .92rem; margin: 6px 0 10px; max-width: 40em; }
+  .note:empty { display: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .85rem; color: var(--muted); margin: 10px 0 6px; }
+  .legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; }
+
+  .row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 40px; gap: 4px 14px; align-items: start; padding: 16px 0; border-bottom: 2px dashed var(--strong); }
+  .badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; font: 800 21px/1 var(--font); }
+  .badge.small { font-size: 15px; }
+  .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .head .big { font: 800 30px/1 var(--font); color: var(--pen); letter-spacing: -.02em; }
+  .head .lbl { color: var(--muted); font-size: .9rem; }
+  .bar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--strong); }
   .bar span { display: block; height: 100%; }
-  .nums { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .8rem; color: var(--muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
-  .nums b { color: var(--text); font-weight: 600; }
-  .kind { font-size: .75rem; color: var(--muted); margin-bottom: 3px; }
-  .empty { color: var(--muted); font-size: .85rem; }
-  .fav { border: 0; background: none; font-size: 1.3rem; line-height: 1; padding: 4px; color: var(--muted); }
+  .bar .x, .legend .x { background: repeating-linear-gradient(120deg, var(--b4) 0 1.5px, transparent 1.5px 4.5px) !important; }
+  .nums { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: .84rem; color: var(--muted); margin-top: 6px; }
+  .nums b { color: var(--ink); }
+  .empty { color: var(--muted); padding-top: 10px; }
+  .fav { border: 0; background: none; font-size: 1.5rem; line-height: 1; width: 44px; height: 44px; color: var(--strong); }
   .fav[aria-pressed="true"] { color: var(--star); }
-  .more { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82rem; }
-  .more summary { cursor: pointer; color: var(--muted); list-style: none; padding: 4px 0; }
-  .more summary::-webkit-details-marker { display: none; }
-  .more summary::before { content: "▸ "; }
-  .more[open] summary::before { content: "▾ "; }
-  .subs { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr; gap: 4px 10px; align-items: center; margin: 4px 0 6px; }
-  .subs .nm { font-size: .8rem; line-height: 1.2; }
-  .subs .bar { height: 10px; }
-  .subs .pc { grid-column: 2; font-size: .75rem; color: var(--muted); margin-top: -2px; font-variant-numeric: tabular-nums; }
-  .dis { grid-column: 1 / -1; margin: 2px 0 0; font-size: .82rem; }
-  .dis summary { cursor: pointer; color: var(--muted); list-style: none; }
-  .dis summary::-webkit-details-marker { display: none; }
-  .dis summary::before { content: "▸ "; }
-  .dis[open] summary::before { content: "▾ "; }
-  .dis ul { margin: 6px 0 2px; padding-left: 18px; }
-  .dis li { margin-bottom: 8px; }
-  .dis .when { color: var(--muted); }
+
+  .more, .dis { grid-column: 2 / -1; font-size: .92rem; margin-top: 2px; }
+  .more summary, .dis summary { cursor: pointer; list-style: none; font-weight: 700; color: var(--pen); padding: 8px 0; min-height: 44px; display: flex; align-items: center; gap: 6px; }
+  .more summary::-webkit-details-marker, .dis summary::-webkit-details-marker { display: none; }
+  .more summary::before, .dis summary::before { content: "▸"; width: 1em; }
+  .more[open] summary::before, .dis[open] summary::before { content: "▾"; }
+  .dis summary { color: var(--muted); font-weight: 400; }
+
+  .subs { display: grid; gap: 12px; margin: 4px 0 4px 6px; padding-left: 14px; border-left: 2px solid var(--pen); }
+  .subs .nm { font-weight: 700; line-height: 1.25; }
+  .subs .bar { height: 8px; margin: 5px 0 3px; }
+  .subs .pc { font-size: .82rem; color: var(--muted); }
+
+  .dis ul { margin: 4px 0 2px; padding-left: 0; list-style: none; }
+  .dis li { margin-bottom: 12px; padding-left: 12px; border-left: 2px solid var(--strong); }
+  .dis .when { color: var(--muted); font-size: .85rem; }
   .dis .msg { color: var(--muted); white-space: pre-line; margin-top: 2px; }
-  .tag { display: inline-block; font-size: .72rem; padding: 0 6px; border-radius: 4px; background: var(--line); color: var(--text); margin-right: 4px; }
-  footer { margin-top: 32px; color: var(--muted); font-size: .8rem; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-  footer .pill { font-size: .85rem; }
-  dialog { border: 0; border-radius: 14px; padding: 0; max-width: 640px; width: calc(100% - 24px); background: var(--card); color: var(--text); }
-  dialog::backdrop { background: rgba(0,0,0,.45); }
-  dialog .in { padding: 20px 20px 8px; max-height: 80vh; overflow: auto; }
-  dialog h2 { margin-top: 0; }
-  dialog h3 { font-size: .95rem; margin: 18px 0 4px; }
-  dialog p, dialog li { font-size: .9rem; }
-  dialog .close { display: flex; justify-content: flex-end; padding: 8px 16px 16px; }
-  a { color: inherit; }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 0 6px; border-radius: 3px; background: var(--hl); color: #23262c; margin-right: 6px; }
+
+  footer { margin-top: 48px; padding-top: 14px; border-top: 4px double var(--strong); color: var(--muted); font-size: .85rem; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  dialog { border: 2px solid var(--pen); border-radius: 8px; padding: 0; max-width: 640px; width: calc(100% - 24px); background: var(--paper); color: var(--ink); }
+  dialog::backdrop { background: rgba(20, 24, 40, .5); }
+  dialog .in { padding: 22px 22px 8px; max-height: 78vh; overflow: auto; }
+  dialog h2 { margin: 0 0 8px; font-size: 28px; }
+  dialog h3 { font: 600 24px/1.1 var(--hand); color: var(--pen); margin: 18px 0 2px; }
+  dialog p, dialog li { font-size: .95rem; }
+  dialog .close { display: flex; justify-content: flex-end; padding: 8px 18px 18px; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Métro & RER de Paris : les stats</h1>
-    <button class="pill" data-open="method">Méthode</button>
+    <h1>Métro & RER de Paris <span>les stats</span></h1>
+    <button class="btn" data-open="method">Méthode</button>
   </header>
   <p class="sub">Chiffres calculés à partir des données temps réel d'Île-de-France Mobilités, pas des bulletins officiels.</p>
   <p class="status" id="status"></p>
 
   <div class="periods" role="group" aria-label="Période">
-    <button class="pill" data-days="7" aria-pressed="true">7 jours</button>
-    <button class="pill" data-days="30">30 jours</button>
-    <button class="pill" data-days="365">12 mois</button>
-    <button class="pill" data-days="0">Tout</button>
+    <button data-days="7" aria-pressed="true">7 jours</button>
+    <button data-days="30" aria-pressed="false">30 jours</button>
+    <button data-days="365" aria-pressed="false">12 mois</button>
+    <button data-days="0" aria-pressed="false">Tout</button>
   </div>
   <div class="dates">
     <label>Du <input type="date" id="from"></label>
@@ -99,17 +136,17 @@
   <p class="note" id="range"></p>
 
   <section id="fav-section" hidden>
-    <h2>Favoris</h2>
+    <h2><span class="hl">Favoris</span></h2>
     <div id="fav"></div>
   </section>
 
-  <h2>RER — retard par rapport à l'horaire</h2>
+  <h2><span class="hl">RER</span> <small>retard par rapport à l'horaire</small></h2>
   <p class="note">Chaque arrêt de chaque train compte une fois. « À l'heure » = moins de 5 minutes de retard. Touchez « Détail par branche » sous une ligne pour la voir branche par branche.</p>
   <p class="note" id="rer-since"></p>
   <div class="legend" id="legend-rer"></div>
   <div id="rer"></div>
 
-  <h2>Métro — attente par rapport à l'offre prévue</h2>
+  <h2><span class="hl">Métro</span> <small>attente par rapport à l'offre prévue</small></h2>
   <p class="note">Le métro fonctionne à la fréquence, pas à l'horaire. Pour chaque station, on compare l'écart entre deux rames à l'intervalle prévu à ce moment-là (horaire théorique IDFM) : « conforme » = au plus 1 minute de plus que prévu.</p>
   <p class="note" id="metro-since"></p>
   <div class="legend" id="legend-metro"></div>
@@ -118,7 +155,7 @@
   <footer>
     <span id="foot"></span>
     <span>Projet indépendant, non affilié à la RATP, à la SNCF ni à Île-de-France Mobilités.</span>
-    <button class="pill" data-open="legal">Mentions légales</button>
+    <button class="btn" data-open="legal">Mentions légales</button>
   </footer>
 </main>
 
@@ -126,11 +163,11 @@
   <div class="in">
     <h2>Comment c'est calculé</h2>
     <h3>La source</h3>
-    <p>En moyenne toutes les 4 à 5 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
+    <p>Environ toutes les 2 minutes, un programme interroge l'API temps réel d'Île-de-France Mobilités (PRIM, « Prochains passages – requête globale »). Pour chaque train en circulation, elle donne l'heure prévue la veille par l'exploitant et l'heure estimée en temps réel à chaque arrêt.</p>
     <h3>RER</h3>
     <p>Pour chaque arrêt desservi, on prend l'heure de départ réelle mesurée quand le flux la fournit, sinon la dernière estimation reçue avant le départ, et on la compare à l'horaire prévu. Le passage est classé : moins de 5 min (à l'heure), 5–10, 10–15, plus de 15 min de retard, ou supprimé si l'arrêt est annoncé comme annulé.</p>
     <h3>Métro</h3>
-    <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence, qui change au cours de la journée et d'une ligne à l'autre. Chaque jour, on relève dans l'horaire théorique d'Île-de-France Mobilités (GTFS) l'intervalle prévu entre deux rames, pour chaque quai et chaque demi-heure. Chaque écart réel entre deux rames est comparé à l'intervalle prévu à ce quai à ce moment-là : « conforme » s'il ne le dépasse pas de plus d'1 minute, puis +1 à +3 min, +3 à +5 min, +5 min et plus. Une ligne peu fréquente (3bis, 7bis) n'est donc pas pénalisée si elle respecte son offre. Les écarts de plus de 45 min (début de service, fermeture) sont ignorés. Le détail par période suit les heures de pointe de la RATP (7h30–9h30, 16h30–19h30).</p>
+    <p>Le métro n'a pas vraiment d'horaire : il circule à une fréquence, qui change au cours de la journée et d'une ligne à l'autre. Chaque jour, on relève dans l'horaire théorique d'Île-de-France Mobilités (GTFS) l'intervalle prévu entre deux rames, pour chaque quai et chaque demi-heure. Chaque écart réel entre deux rames est comparé à l'intervalle prévu à ce quai à ce moment-là : « conforme » s'il ne le dépasse pas de plus d'1 minute, puis +1 à +3 min, +3 à +5 min, +5 min et plus. Une ligne peu fréquente (3bis, 7bis) n'est donc pas pénalisée si elle respecte son offre. Pour le métro, le flux ne montre que les 3 ou 4 prochaines rames de chaque quai : si la collecte a eu un trou plus long que ce que le quai laisse voir, une rame a pu passer sans être vue, et l'écart n'est alors pas compté. Les écarts de plus de 45 min (début de service, fermeture) sont aussi ignorés. Le détail par période suit les heures de pointe de la RATP (7h30–9h30, 16h30–19h30).</p>
     <h3>Branches du RER</h3>
     <p>Chaque gare est rattachée à une branche selon les terminus les plus proches des trains qui la desservent ; les gares que se partagent plusieurs branches forment le tronc commun. Quelques gares situées entre deux embranchements sont classées à la main.</p>
     <h3>Incidents et travaux</h3>
@@ -141,12 +178,12 @@
       <li><strong>Métro :</strong> le chiffre officiel compare la production de la ligne à un objectif contractuel, et peut dépasser 100 %. Ici, chaque écart entre deux rames est comparé à l'intervalle prévu à ce quai, et on affiche la part des écarts conformes et l'attente en plus des autres.</li>
       <li><strong>Mesure ou estimation :</strong> quand l'heure réelle n'est pas fournie, on retient la dernière estimation avant le départ ; l'écart peut alors être d'une minute ou deux. Pour le métro, ce sont toujours des estimations.</li>
       <li><strong>Fraîcheur :</strong> la page ne recharge pas les données en continu. Rechargez-la, ou revenez dessus après plus d'une heure, pour avoir les derniers chiffres.</li>
-      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme toutes les 5 à 10 minutes environ et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
+      <li><strong>Trous de collecte :</strong> GitHub Actions lance le programme toutes les 5 à 10 minutes environ (4 relevés à chaque fois) et peut sauter des créneaux. Le bas de page indique combien d'appels ont réussi sur la période.</li>
     </ul>
     <h3>Code source</h3>
     <p>Tout est public : <a href="https://github.com/qgiraux/paris-metro-rer-stats" target="_blank" rel="noopener">github.com/qgiraux/paris-metro-rer-stats</a>.</p>
   </div>
-  <form method="dialog" class="close"><button class="pill">Fermer</button></form>
+  <form method="dialog" class="close"><button class="btn">Fermer</button></form>
 </dialog>
 
 <dialog id="legal">
@@ -163,7 +200,7 @@
     <h3>Vie privée</h3>
     <p>Aucun cookie, aucun compte. Le nombre de visites est mesuré de façon anonyme avec <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>, sans cookie ni identifiant personnel : page vue, site d'origine, type de navigateur, pays et taille d'écran. Vos lignes favorites sont enregistrées uniquement sur votre appareil.</p>
   </div>
-  <form method="dialog" class="close"><button class="pill">Fermer</button></form>
+  <form method="dialog" class="close"><button class="btn">Fermer</button></form>
 </dialog>
 
 <script>
@@ -204,7 +241,7 @@ const fromIn = $("from"), toIn = $("to");
 
 function legend(el, kind) {
   const labels = kind === "metro" ? MLABELS : LABELS[kind];
-  el.innerHTML = labels.map((l, i) => `<span><i style="background:var(${COLORS[i]})"></i>${l}</span>`).join("");
+  el.innerHTML = labels.map((l, i) => `<span><i${COLORS[i] === "--b4" ? ' class="x"' : ""} style="background:var(${COLORS[i]})"></i>${l}</span>`).join("");
 }
 
 function isoMinus(iso, days) {
@@ -224,8 +261,8 @@ function ago(iso) {
 function showStatus() {
   if (!DATA || !DATA.first_poll) return;
   const late = ((lastLoad || Date.now()) - new Date(DATA.last_poll)) / 60000 > 45;
-  $("status").innerHTML = `Collecte depuis le <b>${frStamp(DATA.first_poll)}</b> · dernière mise à jour <b>${ago(DATA.last_poll)}</b> (${frStamp(DATA.last_poll).split(" ").pop()})`
-    + (late ? ` · <span class="warn">la collecte semble en pause</span>` : "");
+  $("status").innerHTML = `Collecte depuis le <b>${frStamp(DATA.first_poll)}</b>. Dernière mise à jour <b>${ago(DATA.last_poll)}</b> (${frStamp(DATA.last_poll).split(" ").pop()})`
+    + (late ? `. <span class="warn">La collecte semble en pause.</span>` : "");
 }
 function frDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
 
@@ -247,7 +284,7 @@ function disHtml(ids) {
   const list = ids.map(i => [i, DATA.disruptions[i]]).filter(x => x[1])
     .sort((a, b) => (a[1].cause === "TRAVAUX") - (b[1].cause === "TRAVAUX") || b[1].last_seen.localeCompare(a[1].last_seen));
   const nInc = list.filter(x => x[1].cause !== "TRAVAUX").length, nWork = list.length - nInc;
-  const label = [nInc && `⚠ ${nInc} incident${nInc > 1 ? "s" : ""}`, nWork && `${nWork} travaux`].filter(Boolean).join(" · ");
+  const label = [nInc && `⚠ ${nInc} incident${nInc > 1 ? "s" : ""}`, nWork && `${nWork} travaux`].filter(Boolean).join(", ");
   const items = list.map(([, d]) => `<li><span class="tag">${esc(CAUSE[d.cause] || d.cause || "Info")}</span><b>${esc(d.title)}</b>
     <div class="when">Vu du ${frShort(d.first_seen)} au ${frShort(d.last_seen)}</div>
     ${d.message && d.message !== d.title ? `<div class="msg">${esc(d.message)}</div>` : ""}</li>`).join("");
@@ -257,42 +294,43 @@ function disHtml(ids) {
 function bar(counts, colors, labels) {
   const n = counts.reduce((a, b) => a + b, 0);
   return { n, pct: counts.map(c => n ? 100 * c / n : 0),
-    html: counts.map((c, i) => `<span style="width:${n ? 100 * c / n : 0}%;background:var(${colors[i]})" title="${labels[i]} : ${(n ? 100 * c / n : 0).toFixed(1)} %"></span>`).join("") };
+    html: counts.map((c, i) => `<span${colors[i] === "--b4" ? ' class="x"' : ""} style="width:${n ? 100 * c / n : 0}%;background:var(${colors[i]})" title="${labels[i]} : ${(n ? 100 * c / n : 0).toFixed(1)} %"></span>`).join("") };
 }
 const pctFr = p => p.toFixed(1).replace(".", ",") + " %";
 const plural = (n, w) => `${n.toLocaleString("fr-FR")} ${w}${n > 1 ? "s" : ""}`;
 
-function subList(title, id, items, colors, labels, firstLabel, unit) {
+function subList(title, id, items, colors, labels, firstLabel, unit, lineColor) {
   // items: [[name, counts]]
   if (!items.length) return "";
   const rows = items.map(([name, counts]) => {
     const b = bar(counts, colors, labels);
-    return `<div class="nm">${esc(name)}</div><div class="bar">${b.html}</div><div class="pc">${firstLabel} ${pctFr(b.pct[0])} · ${plural(b.n, unit)}</div>`;
+    return `<div class="it"><div class="nm">${esc(name)}</div><div class="bar">${b.html}</div><div class="pc">${firstLabel} ${pctFr(b.pct[0])}, ${plural(b.n, unit)}</div></div>`;
   }).join("");
-  return `<details class="more" data-exp="${id}"${OPEN.has(id) ? " open" : ""}><summary>${title}</summary><div class="subs">${rows}</div></details>`;
+  return `<details class="more" data-exp="${id}"${OPEN.has(id) ? " open" : ""}><summary>${title}</summary><div class="subs" style="--lc:${lineColor || "var(--ink)"}">${rows}</div></details>`;
 }
 
 function rowHtml(id, T) {
   const L = DATA.lines[id], kind = L.kind;
   const fav = FAVS.has(id);
   const star = `<button class="fav" data-fav="${id}" aria-pressed="${fav}" aria-label="${fav ? "Retirer" : "Ajouter"} ${L.name} ${fav ? "des" : "aux"} favoris">${fav ? "★" : "☆"}</button>`;
-  const badge = `<div class="badge" style="background:${L.color}">${L.name}</div>`;
+  const short = kind === "rer" ? L.name.replace("RER ", "") : L.name.replace(/^M/, "");
+  const badge = `<div class="badge${short.length > 2 ? " small" : ""}" style="background:${L.color}" role="img" aria-label="${L.name}">${short}</div>`;
   const extra = disHtml(T.dis[id]);
-  let counts, colors, labels, short, unit, more = "";
+  let counts, colors, labels, shortL, unit, firstL, more = "";
   if (kind === "rer") {
     const t = T.lines[id]; counts = t ? BUCKETS.map(b => t[b]) : [];
-    colors = COLORS; labels = LABELS.rer; short = SHORT.rer; unit = "arrêt";
-    const br = Object.entries(T.branches[id] || {}).sort((a, b) => a[0].startsWith("Tronc commun") - b[0].startsWith("Tronc commun") || a[0].localeCompare(b[0], "fr"));
-    more = subList("Détail par branche", id + ":br", br, COLORS, LABELS.rer, "À l'heure", "arrêt");
+    colors = COLORS; labels = LABELS.rer; shortL = SHORT.rer; unit = "arrêt"; firstL = "à l'heure";
+    const br = Object.entries(T.branches[id] || {}).sort((a, b) => b[0].startsWith("Tronc commun") - a[0].startsWith("Tronc commun") || a[0].localeCompare(b[0], "fr"));
+    more = subList("Détail par branche", id + ":br", br, COLORS, LABELS.rer, "À l'heure", "arrêt", L.color);
   } else {
     const t = T.metro[id]; counts = t ? t.all : [];
-    colors = COLORS.slice(0, 4); labels = MLABELS; short = MSHORT; unit = "écart";
-    if (t) more = subList("Détail par période", id + ":p", Object.keys(PERIODS).filter(p => t.periods[p]).map(p => [PERIODS[p], t.periods[p]]), colors, MLABELS, "Conforme", "écart");
+    colors = COLORS.slice(0, 4); labels = MLABELS; shortL = MSHORT; unit = "écart"; firstL = "conforme au prévu";
+    if (t) more = subList("Détail par période", id + ":p", Object.keys(PERIODS).filter(p => t.periods[p]).map(p => [PERIODS[p], t.periods[p]]), colors, MLABELS, "Conforme", "écart", L.color);
   }
   const b = bar(counts, colors, labels);
   if (!b.n) return `<div class="row">${badge}<div class="empty">Pas de données</div>${star}${extra}</div>`;
-  const nums = b.pct.map((p, i) => (i === 4 && !counts[4]) ? "" : `<span>${short[i]} <b>${pctFr(p)}</b></span>`).join("");
-  return `<div class="row">${badge}<div><div class="bar">${b.html}</div><div class="nums">${nums}<span>· ${plural(b.n, unit)}</span></div></div>${star}${more}${extra}</div>`;
+  const nums = b.pct.map((p, i) => (i === 0 || (i === 4 && !counts[4])) ? "" : `<span>${shortL[i]} <b>${pctFr(p)}</b></span>`).join("");
+  return `<div class="row">${badge}<div><div class="head"><span class="big">${pctFr(b.pct[0])}</span><span class="lbl">${firstL}</span></div><div class="bar">${b.html}</div><div class="nums">${nums}<span>${plural(b.n, unit)}</span></div></div>${star}${more}${extra}</div>`;
 }
 
 function render() {
@@ -325,7 +363,7 @@ function render() {
     }
   }
   $("range").textContent = keep.length
-    ? `Du ${frDate(keep[0])} au ${frDate(keep[keep.length - 1])} · ${keep.length} jour${keep.length > 1 ? "s" : ""} de données`
+    ? `Du ${frDate(keep[0])} au ${frDate(keep[keep.length - 1])}, ${keep.length} jour${keep.length > 1 ? "s" : ""} de données`
     : "Aucune donnée sur cette période.";
 
   const ids = Object.keys(DATA.lines).sort((a, b) => (DATA.lines[a].order ?? 0) - (DATA.lines[b].order ?? 0));

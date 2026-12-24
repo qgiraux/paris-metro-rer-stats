@@ -26,7 +26,7 @@ jobs:
       - name: Collect into a temporary folder (2 polls)
         env:
           PRIM_API_KEY: ${{ secrets.PRIM_API_KEY }}
-        run: python collector/collect.py --data-dir /tmp/dry --state /tmp/dry-state.json --polls 2 --interval 150
+        run: python collector/collect.py --data-dir /tmp/dry --state /tmp/dry-state.json --polls 4 --interval 120
       - name: What would be recorded
         run: |
           python - <<'PY'
@@ -44,10 +44,11 @@ jobs:
                   for slot, bins in sorted(slots.items()):
                       n = sum(bins.values()); med = sorted(int(k) for k, c in bins.items() for _ in range(c))[n // 2] / 2
                       print(f"  {names.get(line, line)} gaps {slot}: {n} gaps, median ~{med} min")
-              for line, slots in sorted(det.get("metro_excess", {}).items(), key=lambda x: names.get(x[0], x[0])):
+              for line, slots in sorted(det.get("metro_excess2", {}).items(), key=lambda x: names.get(x[0], x[0])):
                   for slot, bins in sorted(slots.items()):
                       n = sum(bins.values()); ok = sum(c for k, c in bins.items() if int(k) < 2)
                       print(f"  {names.get(line, line)} vs plan {slot}: {n} gaps, {100*ok/n:.0f}% within planned +1 min, bins {dict(sorted(bins.items(), key=lambda x: int(x[0])))}")
+              print("  skipped (possible unseen train):", {names.get(k, k): v for k, v in det.get("metro_skipped", {}).items()})
               for line, slots in sorted(det.get("metro_passages", {}).items(), key=lambda x: names.get(x[0], x[0])):
                   print(f"  {names.get(line, line)} departures per half-hour: {slots}")
           PY

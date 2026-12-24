@@ -7,7 +7,7 @@ Independent punctuality stats for Paris metro and RER lines, computed from Île-
 
 ## How it works
 
-1. `.github/workflows/collect.yml` runs about every 5 minutes on GitHub Actions and polls PRIM's `estimated-timetable` (whole network, 2 polls per run ≈ 576 calls/day, under the 1,000/day quota).
+1. `.github/workflows/collect.yml` runs about every 5 minutes on GitHub Actions and polls PRIM's `estimated-timetable` (whole network, 4 polls 2 min apart per run ≈ 650 calls/day, under the 1,000/day quota).
 2. `collector/collect.py` keeps every train's latest estimate per stop. When a train leaves a stop, that passage is counted into `daily/YYYY-MM-DD.json` (per line, per hour).
 3. `collector/build_summary.py` writes `summary.json` (per line, per day).
 4. Stats are committed to the **`data`** branch. The in-flight state lives in the Actions cache.

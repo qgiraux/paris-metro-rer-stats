@@ -79,8 +79,10 @@ def main():
                 br[line][name] = [a + b for a, b in zip(t, c)]
         if br:
             days[f.stem]["branches"] = br
-        if live.get("metro_excess"):
-            days[f.stem]["metro_ex"] = live["metro_excess"]
+        # metro vs plan: only gaps checked against missed trains (from 24 Dec 2026, "metro_excess2").
+        # To also show the first days (biased by missed trains), use live.get("metro_excess") as a fallback.
+        if live.get("metro_excess2"):
+            days[f.stem]["metro_ex"] = live["metro_excess2"]
 
     # traffic-info messages: per day, which ones were seen; details merged once
     disruptions = {}

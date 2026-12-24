@@ -264,18 +264,44 @@ def planned_interval(date, line, quay, slot):
     return sec / 60 if sec else None
 
 
-def count_metro_gap(state, date, line, t, gap_min, quay=None):
+def longest_poll_gap(state, start, end):
+    """Longest time (minutes) without a successful poll between two moments."""
+    polls = [parse_time(p) for p in state.get("polls", [])]
+    longest, prev = 0.0, None
+    for p in polls:
+        if prev is not None and p > start and prev < end:
+            longest = max(longest, (p - prev).total_seconds() / 60)
+        prev = p
+    if prev is not None and prev < end:   # no poll yet after the end: not observed
+        longest = max(longest, (end - prev).total_seconds() / 60)
+    return longest
+
+
+# The metro feed only lists the next 3-4 trains of each quay. If we went longer than this many planned
+# intervals without polling, a train may have passed unseen and merged two gaps into one: such gaps are skipped.
+VISIBLE_TRAINS = 2.5
+DEFAULT_MAX_POLL_GAP = 6  # minutes, when no planned interval is known
+
+
+def count_metro_gap(state, date, line, t, gap_min, quay=None, prev=None):
     """Distribution of metro gaps per line and half-hour, in 30-second bins ("7" = 3:30 to 3:59),
     so gaps can later be compared with the planned interval at that time."""
+    plan = planned_interval(date, line, quay, half_hour(t)) if quay else None
+    if prev is not None:
+        limit = VISIBLE_TRAINS * plan if plan else DEFAULT_MAX_POLL_GAP
+        if longest_poll_gap(state, prev, t) > limit:
+            sk = state.setdefault("detail", {}).setdefault(date, {}).setdefault("metro_skipped", {})
+            sk[line] = sk.get(line, 0) + 1
+            return
     det = state.setdefault("detail", {}).setdefault(date, {}).setdefault("metro_gaps", {})
     bins = det.setdefault(line, {}).setdefault(half_hour(t), {})
     b = str(int(gap_min * 2))
     bins[b] = bins.get(b, 0) + 1
     # extra wait compared with the planned interval at this quay ("2" = 1:00 to 1:29 more than planned;
-    # "-2" = a minute or more shorter than planned)
-    plan = planned_interval(date, line, quay, half_hour(t)) if quay else None
+    # "-2" = a minute or more shorter than planned). "metro_excess2": gaps checked against missed trains
+    # (24 Dec 2026 on); the older "metro_excess" did not skip doubtful gaps.
     if plan:
-        ex = state["detail"][date].setdefault("metro_excess", {}).setdefault(line, {}).setdefault(half_hour(t), {})
+        ex = state["detail"][date].setdefault("metro_excess2", {}).setdefault(line, {}).setdefault(half_hour(t), {})
         e = str(max(int((gap_min - plan) * 2 // 1), -2))
         ex[e] = ex.get(e, 0) + 1
 
@@ -297,19 +323,19 @@ def live_summaries(state, stats):
     """Small per-day aggregates written into daily/<date>.json at every run, for the page:
     RER counts per station (grouped into branches by build_summary) and metro extra waits per period."""
     for date, det in state.get("detail", {}).items():
-        live = {"rer_stations": {}, "metro_excess": {}}
+        live = {"rer_stations": {}, "metro_excess2": {}, "metro_skipped": det.get("metro_skipped", {})}
         for line, stops in det.get("stations", {}).items():
             if LINES[line]["kind"] != "rer":
                 continue
             live["rer_stations"][line] = {stop: [sum(c[i] for c in per.values()) for i in range(len(BUCKETS))]
                                           for stop, per in stops.items()}
-        for line, slots in det.get("metro_excess", {}).items():
+        for line, slots in det.get("metro_excess2", {}).items():
             per = {}
             for slot, bins in slots.items():
                 c = per.setdefault(period_of_slot(slot), [0] * len(EXCESS_BUCKETS))
                 for k, n in bins.items():
                     c[excess_bucket(k)] += n
-            live["metro_excess"][line] = per
+            live["metro_excess2"][line] = per
         stats.day(date)["live"] = live
 
 
@@ -351,7 +377,7 @@ def flush_stations(state, data_dir, now):
         day = state["detail"].pop(date)
         if path.exists():
             old = json.loads(path.read_text())
-            for k in ("stations", "branches", "metro_passages", "metro_gaps", "metro_excess"):
+            for k in ("stations", "branches", "metro_passages", "metro_gaps", "metro_excess", "metro_excess2", "metro_skipped"):
                 _merge(day.setdefault(k, {}), old.get(k, {}))
         day["buckets"], day["periods"] = BUCKETS, PERIODS
         path.write_text(json.dumps(day, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
@@ -382,13 +408,17 @@ def finalize(p, state, stats):
         if prev:
             gap = (t - parse_time(prev)).total_seconds() / 60
             if 0 < gap <= MAX_GAP_MIN:
-                count_metro_gap(state, date, p["line"], t, gap, p["stop"])
+                count_metro_gap(state, date, p["line"], t, gap, p["stop"], parse_time(prev))
                 b = bucket_minutes(gap)
                 stats.add(date, hour, p["line"], b)
                 count_station(state, date, p["line"], p["stop"], b, t)
 
 
 def process(siri, now, state, stats):
+    polls = state.setdefault("polls", [])
+    polls.append(now.isoformat())
+    cutoff = now - timedelta(hours=3)
+    state["polls"] = [p for p in polls if parse_time(p) > cutoff]
     pending = state["pending"]
     counted = state.setdefault("done", {})  # RER passages already counted (key -> time), to never count twice
     seen, measured = set(), 0
