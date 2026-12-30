@@ -1,1 +1,1 @@
-{"lines":{},"polls":{"failed":0,"first":"2026-12-30T03:01:23+00:00","last":"2026-12-30T03:19:36+00:00","ok":6}}
+{"lines":{"C01728":{"04":{"10to15":0,"5to10":0,"cancelled":0,"ge15":2,"lt5":2}}},"live":{"metro_excess2":{},"metro_skipped":{},"rer_stations":{"C01728":{"STIF:StopArea:SP:43115:":[1,0,0,0,0],"STIF:StopArea:SP:45784:":[0,0,0,1,0],"STIF:StopArea:SP:45850:":[1,0,0,0,0],"STIF:StopArea:SP:47909:":[0,0,0,1,0]}}},"polls":{"failed":0,"first":"2026-12-30T03:01:23+00:00","last":"2026-12-30T03:31:01+00:00","ok":10}}
